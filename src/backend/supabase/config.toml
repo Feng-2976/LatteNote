@@ -1,0 +1,21 @@
+project_id = "lattenote"
+
+[storage.buckets.material-files]
+public = false
+file_size_limit = "20MiB"
+allowed_mime_types = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/heic",
+  "image/heif",
+  "application/pdf",
+  "text/plain",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+]
+
+[functions.download-attachment]
+verify_jwt = true
