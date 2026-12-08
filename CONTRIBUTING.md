@@ -80,6 +80,18 @@ test(e2e): cover private material visibility
 
 避免把无关重构、格式化、文档修订和功能实现混在同一个提交中。产生多个不同目的时使用多个提交。
 
+提交信息由 commitlint 校验。安装前端依赖时会通过 Husky 自动配置 `commit-msg` hook；如 hook 未生效，可重新执行 `npm --prefix src/frontend install` 或检查：
+
+```powershell
+git config --get core.hooksPath
+```
+
+预期值为 `.husky/_`。手动检查最近一次提交信息：
+
+```powershell
+src/frontend/node_modules/.bin/commitlint --config commitlint.config.js --edit .git/COMMIT_EDITMSG
+```
+
 ## 实现约定
 
 ### 前端
@@ -107,6 +119,7 @@ test(e2e): cover private material visibility
 - 记录任务完成情况、误操作、空状态、失败反馈和改进结果。
 - 涉及共享的改动同时验证个人空间与各小组的可见范围。
 - 修改运行方式、目录职责或发布流程时，在同一变更中更新 `README.md`。
+- 用户可见功能、配置、安全策略、兼容性或发布流程发生变化时，在 `CHANGELOG.md` 的 `Unreleased` 下记录。
 
 ## 验证要求
 
@@ -155,6 +168,7 @@ npx supabase stop --workdir src/backend
 - [ ] 主要流程和回归场景已有测试或人工走查记录。
 - [ ] 空状态、失败反馈、恢复路径和键盘操作已检查。
 - [ ] 文档、配置和 README 已随行为变化同步更新。
+- [ ] `CHANGELOG.md` 已记录需要发布说明的改动。
 - [ ] 未提交秘密、本机路径或 `temp/` 内容。
 - [ ] PR 的 GitHub Actions 检查全部通过。
 

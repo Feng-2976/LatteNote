@@ -2,7 +2,7 @@
 
 LatteNote 是面向高校学生的课程资料、个人待办与小组协作工具。仓库包含可运行的 Vue 3 交互原型、项目设计文档和 Supabase 后端基础实现。原型依据 [Figma 初步设计](https://www.figma.com/proto/Sm75WOQItBPRn6it0nmJSb/%E8%B5%84%E6%96%99%E5%BE%85%E5%8A%9E%E6%95%B4%E7%90%86app?node-id=3-89&starting-point-node-id=3%3A89&page-id=0%3A1) 实现，当前使用本地演示数据，尚未连接 Supabase。
 
-开发环境、分支策略、提交规范、测试矩阵和 PR 检查清单见 [CONTRIBUTION.md](CONTRIBUTION.md)。
+开发环境、分支策略、提交规范、测试矩阵和 PR 检查清单见 [CONTRIBUTING.md](CONTRIBUTING.md)。版本级改动记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 文档
 
@@ -10,14 +10,16 @@ LatteNote 是面向高校学生的课程资料、个人待办与小组协作工�
 - [软件需求规格说明书](docs/软件需求规格说明书.md)定义首版功能边界、权限规则和验收条件。
 - [软件架构设计说明书](docs/软件架构设计说明书.md)记录首版技术栈、组件边界、数据访问和部署设计。
 - [软件详细设计说明书](docs/软件详细设计说明书.md)定义资源 API、RPC、附件访问流程、领域类型、类图和数据约束。
-- [贡献指南](CONTRIBUTION.md)说明协作流程、实现规范、验证要求和交付清单。
+- [贡献指南](CONTRIBUTING.md)说明协作流程、实现规范、验证要求和交付清单。
+- [变更日志](CHANGELOG.md)记录用户可见功能、配置、安全与发布流程变化。
 
 ## 目录
 
 | 路径                                                  | 职责                                             |
 | ----------------------------------------------------- | ------------------------------------------------ |
 | `README.md`                                           | 项目入口、运行命令、模块范围和部署说明           |
-| `CONTRIBUTION.md`                                     | 开发协作、分支提交、测试和 PR 规范               |
+| `CONTRIBUTING.md`                                     | 开发协作、分支提交、测试和 PR 规范               |
+| `CHANGELOG.md`                                        | 按版本记录新增、变更、修复和安全相关改动         |
 | `docs/`                                               | 范围、需求、架构和详细设计                       |
 | `src/frontend/`                                       | Vue 3 + TypeScript + Vite 交互原型及前端构建配置 |
 | `src/frontend/src/components/`                        | 应用壳、周历、资料卡、任务行、弹窗和详情抽屉     |
@@ -93,6 +95,8 @@ npm --prefix src/frontend run preview
 ```
 
 构建产物输出到 `src/frontend/dist/`，由 Vite 根据源码生成，不纳入版本控制。
+
+前端依赖安装会同时初始化根目录的 Husky hook。提交信息按 Conventional Commits 格式校验，示例为 `feat(materials): preserve course filter in URL`。
 
 首次运行浏览器测试前安装 Chromium：
 
