@@ -2,28 +2,33 @@
 
 LatteNote 是面向高校学生的课程资料、个人待办与小组协作工具。仓库包含可运行的 Vue 3 交互原型、项目设计文档和 Supabase 后端基础实现。原型依据 [Figma 初步设计](https://www.figma.com/proto/Sm75WOQItBPRn6it0nmJSb/%E8%B5%84%E6%96%99%E5%BE%85%E5%8A%9E%E6%95%B4%E7%90%86app?node-id=3-89&starting-point-node-id=3%3A89&page-id=0%3A1) 实现，当前使用本地演示数据，尚未连接 Supabase。
 
+开发环境、分支策略、提交规范、测试矩阵和 PR 检查清单见 [CONTRIBUTION.md](CONTRIBUTION.md)。
+
 ## 文档
 
 - [项目目标与范围](docs/项目目标与范围.md)说明产品定位及核心场景。
 - [软件需求规格说明书](docs/软件需求规格说明书.md)定义首版功能边界、权限规则和验收条件。
 - [软件架构设计说明书](docs/软件架构设计说明书.md)记录首版技术栈、组件边界、数据访问和部署设计。
 - [软件详细设计说明书](docs/软件详细设计说明书.md)定义资源 API、RPC、附件访问流程、领域类型、类图和数据约束。
+- [贡献指南](CONTRIBUTION.md)说明协作流程、实现规范、验证要求和交付清单。
 
 ## 目录
 
-| 路径 | 职责 |
-| --- | --- |
-| `docs/` | 范围、需求、架构和详细设计 |
-| `src/frontend/` | Vue 3 + TypeScript + Vite 交互原型及前端构建配置 |
-| `src/frontend/src/components/` | 应用壳、周历、资料卡、任务行、弹窗和详情抽屉 |
-| `src/frontend/src/views/` | 本周、课程资料、待办与小组页面 |
-| `src/frontend/src/stores/` | Pinia 演示状态及 `localStorage` 持久化 |
-| `src/frontend/src/styles/` | 视觉令牌、基础样式和响应式布局 |
-| `src/frontend/e2e/` | Playwright 桌面与移动端核心任务走查 |
-| `src/backend/supabase/migrations/` | PostgreSQL schema、RLS、RPC、Storage 策略 |
-| `src/backend/supabase/tests/` | pgTAP 数据库与权限测试 |
-| `src/backend/supabase/functions/download-attachment/` | 私有附件下载 Edge Function 及其单元测试 |
-| `src/backend/supabase/config.toml` | 本地 Supabase 项目、私有 Bucket 和函数配置 |
+| 路径                                                  | 职责                                             |
+| ----------------------------------------------------- | ------------------------------------------------ |
+| `README.md`                                           | 项目入口、运行命令、模块范围和部署说明           |
+| `CONTRIBUTION.md`                                     | 开发协作、分支提交、测试和 PR 规范               |
+| `docs/`                                               | 范围、需求、架构和详细设计                       |
+| `src/frontend/`                                       | Vue 3 + TypeScript + Vite 交互原型及前端构建配置 |
+| `src/frontend/src/components/`                        | 应用壳、周历、资料卡、任务行、弹窗和详情抽屉     |
+| `src/frontend/src/views/`                             | 本周、课程资料、待办与小组页面                   |
+| `src/frontend/src/stores/`                            | Pinia 演示状态及 `localStorage` 持久化           |
+| `src/frontend/src/styles/`                            | 视觉令牌、基础样式和响应式布局                   |
+| `src/frontend/e2e/`                                   | Playwright 桌面与移动端核心任务走查              |
+| `src/backend/supabase/migrations/`                    | PostgreSQL schema、RLS、RPC、Storage 策略        |
+| `src/backend/supabase/tests/`                         | pgTAP 数据库与权限测试                           |
+| `src/backend/supabase/functions/download-attachment/` | 私有附件下载 Edge Function 及其单元测试          |
+| `src/backend/supabase/config.toml`                    | 本地 Supabase 项目、私有 Bucket 和函数配置       |
 
 ## 当前后端范围
 
@@ -92,7 +97,7 @@ npm --prefix src/frontend run preview
 首次运行浏览器测试前安装 Chromium：
 
 ```powershell
-npx --prefix src/frontend playwright install chromium
+npm --prefix src/frontend exec -- playwright install chromium
 ```
 
 ### Supabase 后端
