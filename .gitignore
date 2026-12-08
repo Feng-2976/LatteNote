@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+src/frontend/node_modules/
+src/frontend/dist/
+src/frontend/test-results/
+src/frontend/playwright-report/
+src/backend/supabase/.branches/
+src/backend/supabase/.temp/
