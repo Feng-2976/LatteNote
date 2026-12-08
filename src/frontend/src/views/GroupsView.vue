@@ -1,0 +1,167 @@
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import { useRoute } from "vue-router";
+import AppIcon from "../components/AppIcon.vue";
+import MaterialCard from "../components/MaterialCard.vue";
+import TaskRow from "../components/TaskRow.vue";
+import { usePrototypeStore } from "../stores/prototype";
+
+const store = usePrototypeStore();
+const route = useRoute();
+const tab = ref<"materials" | "tasks">("materials");
+const showTaskComposer = ref(false);
+const taskTitle = ref("");
+const taskDueDate = ref("2026-11-07");
+const taskAssignee = ref("陈同学");
+
+watch(
+  () => route.params.groupId,
+  (groupId) => {
+    if (typeof groupId === "string" && store.groupById(groupId)) {
+      store.activeGroupId = groupId;
+    }
+  },
+  { immediate: true },
+);
+
+const group = computed(() => store.activeGroup);
+const sharedMaterials = computed(() =>
+  group.value
+    ? store.materials.filter((material) =>
+        material.shareGroupIds.includes(group.value!.id),
+      )
+    : [],
+);
+const groupTasks = computed(() =>
+  group.value ? store.tasks.filter((task) => task.groupId === group.value!.id) : [],
+);
+const openTasks = computed(() =>
+  groupTasks.value.filter((task) => task.status !== "completed"),
+);
+
+function createGroupTask(): void {
+  if (!group.value) return;
+  if (!taskTitle.value.trim()) {
+    store.showToast("请输入任务标题", "error");
+    return;
+  }
+  store.createTask({
+    title: taskTitle.value,
+    courseId: sharedMaterials.value[0]?.courseId ?? null,
+    groupId: group.value.id,
+    dueAt: taskDueDate.value ? `${taskDueDate.value}T18:00:00+08:00` : null,
+    assignee: taskAssignee.value,
+  });
+  taskTitle.value = "";
+  showTaskComposer.value = false;
+}
+</script>
+
+<template>
+  <section v-if="group" class="page groups-page">
+    <header class="group-hero">
+      <div class="group-hero__identity">
+        <span class="group-hero__mark"><AppIcon name="users" :size="24" /></span>
+        <div>
+          <p class="eyebrow">我的小组</p>
+          <h1>{{ group.name }}</h1>
+          <p>{{ group.memberCount }} 位成员 · 共享资料与任务</p>
+        </div>
+      </div>
+      <div class="member-stack" :aria-label="`${group.memberCount} 位成员`">
+        <span v-for="member in group.members.slice(0, 3)" :key="member">
+          {{ member.slice(0, 1) }}
+        </span>
+        <small>+{{ Math.max(0, group.memberCount - 3) }}</small>
+      </div>
+    </header>
+
+    <div class="group-tabs">
+      <button :class="{ 'is-active': tab === 'materials' }" @click="tab = 'materials'">
+        共享资料库
+        <span>{{ sharedMaterials.length }}</span>
+      </button>
+      <button :class="{ 'is-active': tab === 'tasks' }" @click="tab = 'tasks'">
+        小组待办
+        <span>{{ openTasks.length }}</span>
+      </button>
+    </div>
+
+    <template v-if="tab === 'materials'">
+      <div class="group-section-heading">
+        <div>
+          <h2>共享资料</h2>
+          <p>来自不同课程的资料仍然保留课程标识。</p>
+        </div>
+        <button class="secondary-button" @click="store.openAddMaterial">
+          <AppIcon name="plus" :size="16" />
+          添加并分享
+        </button>
+      </div>
+      <div v-if="sharedMaterials.length" class="material-grid material-grid--group">
+        <MaterialCard
+          v-for="material in sharedMaterials"
+          :key="material.id"
+          :material="material"
+        />
+      </div>
+      <div v-else class="empty-state empty-state--large">
+        <span class="empty-state__icon"><AppIcon name="library" :size="30" /></span>
+        <h2>还没有共享资料</h2>
+        <p>添加资料时选择这个小组，或在资料详情中调整分享范围。</p>
+        <button class="primary-button" @click="store.openAddMaterial">添加资料</button>
+      </div>
+    </template>
+
+    <template v-else>
+      <div class="group-section-heading">
+        <div>
+          <h2>小组待办</h2>
+          <p>负责人退出后任务仍保留，并回到待分派状态。</p>
+        </div>
+        <button class="primary-button" @click="showTaskComposer = !showTaskComposer">
+          <AppIcon name="plus" :size="16" />
+          新建小组任务
+        </button>
+      </div>
+
+      <form
+        v-if="showTaskComposer"
+        class="quick-task-form"
+        @submit.prevent="createGroupTask"
+      >
+        <label>
+          <span>任务标题</span>
+          <input v-model="taskTitle" autofocus placeholder="例如：完成可用性测试脚本" />
+        </label>
+        <label>
+          <span>负责人</span>
+          <select v-model="taskAssignee">
+            <option v-for="member in group.members" :key="member" :value="member">
+              {{ member }}
+            </option>
+          </select>
+        </label>
+        <label>
+          <span>截止日期</span>
+          <input v-model="taskDueDate" type="date" />
+        </label>
+        <button type="submit" class="primary-button">创建</button>
+      </form>
+
+      <div v-if="groupTasks.length" class="task-list group-task-list">
+        <TaskRow v-for="task in groupTasks" :key="task.id" :task="task" />
+      </div>
+      <div v-else class="empty-state empty-state--large">
+        <span class="empty-state__icon"
+          ><AppIcon name="check-square" :size="30"
+        /></span>
+        <h2>还没有小组待办</h2>
+        <p>从共享资料创建任务，或直接写下一个下一步。</p>
+        <button class="primary-button" @click="showTaskComposer = true">
+          新建任务
+        </button>
+      </div>
+    </template>
+  </section>
+</template>
