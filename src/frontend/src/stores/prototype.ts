@@ -1,7 +1,8 @@
 import { computed, ref, watch } from "vue";
 import { defineStore } from "pinia";
 import {
-  prototypeToday,
+  demoTimestamp,
+  prototypeWeekStart,
   seedCourses,
   seedGroups,
   seedMaterials,
@@ -17,9 +18,15 @@ import type {
   Task,
   TaskStatus,
 } from "../types/domain";
-import { addDays } from "../utils/date";
+import { addDays, parseDateOnly, startOfWeek } from "../utils/date";
+import { clearMaterialCovers } from "../data/materialCoverStorage";
 
 const STORAGE_KEY = "lattenote-prototype-v1";
+const demoToday = demoTimestamp.slice(0, 10);
+const demoWeekStart = startOfWeek(demoToday);
+const demoTimeMs = Date.parse(demoTimestamp);
+type CourseFields = Omit<Course, "id">;
+type CourseSchedule = Omit<ScheduleBlock, "id" | "courseId">;
 
 interface PersistedState {
   courses: Course[];
@@ -30,6 +37,7 @@ interface PersistedState {
 }
 
 interface NewMaterialInput {
+  id?: string;
   title: string;
   courseId: string | null;
   weekNumber: number | null;
@@ -41,6 +49,11 @@ interface NewMaterialInput {
   shareGroupIds: string[];
 }
 
+interface AddMaterialContext {
+  courseId?: string | null;
+  groupId?: string | null;
+}
+
 interface NewTaskInput {
   title: string;
   courseId: string | null;
@@ -49,6 +62,8 @@ interface NewTaskInput {
   sourceMaterialId?: string | null;
   assignee?: string;
 }
+
+type TaskDetailsInput = Pick<NewTaskInput, "title" | "courseId" | "dueAt" | "assignee">;
 
 interface ToastItem {
   id: string;
@@ -69,19 +84,41 @@ function loadState(): PersistedState | null {
   }
 }
 
+function newDemoTasks(today: string): Task[] {
+  const offset =
+    (parseDateOnly(startOfWeek(today)).getTime() -
+      parseDateOnly(prototypeWeekStart).getTime()) /
+    (24 * 60 * 60 * 1000);
+  return seedTasks.map((task) => ({
+    ...task,
+    dueAt: task.dueAt
+      ? addDays(task.dueAt.slice(0, 10), offset) + task.dueAt.slice(10)
+      : null,
+  }));
+}
+
 export const usePrototypeStore = defineStore("prototype", () => {
   const saved = loadState();
   const courses = ref<Course[]>(saved?.courses ?? cloneSeed(seedCourses));
   const groups = ref<StudyGroup[]>(saved?.groups ?? cloneSeed(seedGroups));
   const schedule = ref<ScheduleBlock[]>(saved?.schedule ?? cloneSeed(seedSchedule));
-  const materials = ref<Material[]>(saved?.materials ?? cloneSeed(seedMaterials));
-  const tasks = ref<Task[]>(saved?.tasks ?? cloneSeed(seedTasks));
-  const weekStart = ref("2026-11-02");
+  const savedMaterials = saved?.materials ?? cloneSeed(seedMaterials);
+  const prototypeTools = seedMaterials.find((material) => material.id === "material-prototype-tools");
+  const materials = ref<Material[]>(
+    prototypeTools && !savedMaterials.some((material) => material.id === prototypeTools.id)
+      ? [...savedMaterials, cloneSeed(prototypeTools)]
+      : savedMaterials,
+  );
+  const tasks = ref<Task[]>(saved?.tasks ?? newDemoTasks(demoToday));
+  const weekStart = ref(demoWeekStart);
+  const calendarDate = ref(demoToday);
   const activeGroupId = ref(groups.value[0]?.id ?? "");
   const detailMaterialId = ref<string | null>(null);
   const detailTaskId = ref<string | null>(null);
   const addMaterialOpen = ref(false);
+  const addMaterialContext = ref<AddMaterialContext>({});
   const shareMaterialId = ref<string | null>(null);
+  const courseDialogOpen = ref(false);
   const groupDialogOpen = ref(false);
   const toasts = ref<ToastItem[]>([]);
 
@@ -119,6 +156,28 @@ export const usePrototypeStore = defineStore("prototype", () => {
     return id ? (courses.value.find((course) => course.id === id) ?? null) : null;
   }
 
+  function saveCourse(
+    id: string | null,
+    fields: CourseFields,
+    meetings: CourseSchedule[],
+  ): void {
+    const existing = courseById(id);
+    const courseId = existing?.id ?? `course-${Date.now()}`;
+    if (existing) Object.assign(existing, fields);
+    else courses.value.push({ id: courseId, ...fields });
+
+    schedule.value = [
+      ...schedule.value.filter((block) => block.courseId !== courseId),
+      ...meetings.map((block, index) => ({
+        ...block,
+        id: `schedule-${courseId}-${index}`,
+        courseId,
+      })),
+    ];
+    courseDialogOpen.value = false;
+    showToast(existing ? "课程已更新" : "课程已添加", "success");
+  }
+
   function groupById(id: string | null): StudyGroup | null {
     return id ? (groups.value.find((group) => group.id === id) ?? null) : null;
   }
@@ -129,6 +188,14 @@ export const usePrototypeStore = defineStore("prototype", () => {
 
   function taskById(id: string | null): Task | null {
     return id ? (tasks.value.find((task) => task.id === id) ?? null) : null;
+  }
+
+  function isTaskOverdue(task: Task): boolean {
+    return (
+      task.status !== "completed" &&
+      task.dueAt !== null &&
+      Date.parse(task.dueAt) < demoTimeMs
+    );
   }
 
   function showToast(message: string, tone: ToastItem["tone"] = "default"): void {
@@ -154,7 +221,8 @@ export const usePrototypeStore = defineStore("prototype", () => {
     detailTaskId.value = null;
   }
 
-  function openAddMaterial(): void {
+  function openAddMaterial(context: AddMaterialContext = {}): void {
+    addMaterialContext.value = context;
     addMaterialOpen.value = true;
   }
 
@@ -168,12 +236,14 @@ export const usePrototypeStore = defineStore("prototype", () => {
   }
 
   function closeShare(): void {
+    const materialId = shareMaterialId.value;
     shareMaterialId.value = null;
+    if (materialId) openMaterial(materialId);
   }
 
   function addMaterial(input: NewMaterialInput): Material {
     const material: Material = {
-      id: `material-${Date.now()}`,
+      id: input.id ?? `material-${Date.now()}`,
       title: input.title.trim(),
       courseId: input.courseId,
       weekNumber: input.weekNumber,
@@ -194,7 +264,7 @@ export const usePrototypeStore = defineStore("prototype", () => {
       },
       description: input.description.trim(),
       tags: input.tags.filter(Boolean),
-      createdAt: prototypeToday,
+      createdAt: demoTimestamp,
       attachmentNames: input.attachmentNames,
       sourceUrl: input.sourceUrl,
       shareGroupIds: input.shareGroupIds,
@@ -205,12 +275,12 @@ export const usePrototypeStore = defineStore("prototype", () => {
     return material;
   }
 
-  function toggleTask(id: string): void {
+  function toggleTask(id: string, completionMessage = "已标记为完成"): void {
     const task = taskById(id);
     if (!task) return;
     task.status = task.status === "completed" ? "not_started" : "completed";
     showToast(
-      task.status === "completed" ? "已标记为完成" : "已恢复为未完成",
+      task.status === "completed" ? completionMessage : "已恢复为未完成",
       "success",
     );
   }
@@ -238,25 +308,49 @@ export const usePrototypeStore = defineStore("prototype", () => {
     return task;
   }
 
-  function convertMaterialToTask(material: Material): Task {
+  function personalTaskForMaterial(materialId: string): Task | undefined {
+    return tasks.value.find(
+      (task) => task.sourceMaterialId === materialId && task.groupId === null,
+    );
+  }
+
+  function convertMaterialToTask(
+    materialId: string,
+    input: TaskDetailsInput,
+    groupId: string | null = null,
+  ): void {
+    const material = materialById(materialId);
+    if (
+      !material ||
+      (groupId && (!material.shareGroupIds.includes(groupId) || !groupById(groupId)))
+    ) {
+      showToast("资料未分享给该小组", "error");
+      return;
+    }
     const existing = tasks.value.find(
-      (task) => task.sourceMaterialId === material.id && task.groupId === null,
+      (task) => task.sourceMaterialId === materialId && task.groupId === groupId,
     );
     if (existing) {
       openTask(existing.id);
-      showToast("这条资料已经转为个人待办");
-      return existing;
+      showToast(groupId ? "这条资料已经转为该小组待办" : "这条资料已经转为个人待办");
+      return;
     }
     const task = createTask({
-      title: material.title,
-      courseId: material.courseId,
-      groupId: null,
-      dueAt: material.type === "assignment" ? "2026-11-03T18:00:00+08:00" : null,
-      sourceMaterialId: material.id,
+      ...input,
+      groupId,
+      sourceMaterialId: materialId,
     });
-    detailMaterialId.value = null;
     openTask(task.id);
-    return task;
+  }
+
+  function updateTask(id: string, input: TaskDetailsInput): void {
+    const task = taskById(id);
+    if (!task) return;
+    task.title = input.title.trim();
+    task.courseId = input.courseId;
+    task.dueAt = input.dueAt;
+    task.assignee = input.assignee ?? task.assignee;
+    showToast("待办已更新", "success");
   }
 
   function updateShares(materialId: string, groupIds: string[]): void {
@@ -284,32 +378,42 @@ export const usePrototypeStore = defineStore("prototype", () => {
 
   function moveWeek(offset: number): void {
     weekStart.value = addDays(weekStart.value, offset * 7);
+    calendarDate.value =
+      weekStart.value === demoWeekStart ? demoToday : weekStart.value;
   }
 
   function goToToday(): void {
-    weekStart.value = "2026-11-02";
+    weekStart.value = demoWeekStart;
+    calendarDate.value = demoToday;
   }
 
-  function resetDemo(): void {
+  async function resetDemo(): Promise<void> {
     localStorage.removeItem(STORAGE_KEY);
     courses.value = cloneSeed(seedCourses);
     groups.value = cloneSeed(seedGroups);
     schedule.value = cloneSeed(seedSchedule);
     materials.value = cloneSeed(seedMaterials);
-    tasks.value = cloneSeed(seedTasks);
-    weekStart.value = "2026-11-02";
+    goToToday();
+    tasks.value = newDemoTasks(demoToday);
     activeGroupId.value = groups.value[0]?.id ?? "";
-    showToast("演示数据已恢复", "success");
+    try {
+      await clearMaterialCovers();
+      showToast("演示数据已恢复", "success");
+    } catch {
+      showToast("演示数据已恢复，但本地封面未能清除", "error");
+    }
   }
 
   return {
-    prototypeToday,
+    demoNow: demoTimestamp.slice(0, 16),
     courses,
     groups,
     schedule,
     materials,
     tasks,
     weekStart,
+    today: demoToday,
+    calendarDate,
     activeGroupId,
     activeGroup,
     detailMaterialId,
@@ -319,12 +423,16 @@ export const usePrototypeStore = defineStore("prototype", () => {
     shareMaterialId,
     shareMaterial,
     addMaterialOpen,
+    courseDialogOpen,
+    addMaterialContext,
     groupDialogOpen,
     toasts,
     courseById,
+    saveCourse,
     groupById,
     materialById,
     taskById,
+    isTaskOverdue,
     showToast,
     openMaterial,
     openTask,
@@ -337,7 +445,9 @@ export const usePrototypeStore = defineStore("prototype", () => {
     toggleTask,
     setTaskStatus,
     createTask,
+    personalTaskForMaterial,
     convertMaterialToTask,
+    updateTask,
     updateShares,
     createGroup,
     moveWeek,

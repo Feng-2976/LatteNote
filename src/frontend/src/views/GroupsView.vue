@@ -11,7 +11,8 @@ const route = useRoute();
 const tab = ref<"materials" | "tasks">("materials");
 const showTaskComposer = ref(false);
 const taskTitle = ref("");
-const taskDueDate = ref("2026-11-07");
+const taskDeadline = ref(store.demoNow);
+const taskCourseId = ref<string | null>(null);
 const taskAssignee = ref("陈同学");
 
 watch(
@@ -47,12 +48,14 @@ function createGroupTask(): void {
   }
   store.createTask({
     title: taskTitle.value,
-    courseId: sharedMaterials.value[0]?.courseId ?? null,
+    courseId: taskCourseId.value,
     groupId: group.value.id,
-    dueAt: taskDueDate.value ? `${taskDueDate.value}T18:00:00+08:00` : null,
+    dueAt: taskDeadline.value ? `${taskDeadline.value}:00+08:00` : null,
     assignee: taskAssignee.value,
   });
   taskTitle.value = "";
+  taskCourseId.value = null;
+  taskDeadline.value = store.demoNow;
   showTaskComposer.value = false;
 }
 </script>
@@ -65,14 +68,14 @@ function createGroupTask(): void {
         <div>
           <p class="eyebrow">我的小组</p>
           <h1>{{ group.name }}</h1>
-          <p>{{ group.memberCount }} 位成员 · 共享资料与任务</p>
+          <p>{{ group.memberCount }} 位成员</p>
         </div>
       </div>
       <div class="member-stack" :aria-label="`${group.memberCount} 位成员`">
         <span v-for="member in group.members.slice(0, 3)" :key="member">
           {{ member.slice(0, 1) }}
         </span>
-        <small>+{{ Math.max(0, group.memberCount - 3) }}</small>
+        <small v-if="group.memberCount > 3">+{{ group.memberCount - 3 }}</small>
       </div>
     </header>
 
@@ -91,9 +94,11 @@ function createGroupTask(): void {
       <div class="group-section-heading">
         <div>
           <h2>共享资料</h2>
-          <p>来自不同课程的资料仍然保留课程标识。</p>
         </div>
-        <button class="secondary-button" @click="store.openAddMaterial">
+        <button
+          class="secondary-button"
+          @click="store.openAddMaterial({ groupId: group.id })"
+        >
           <AppIcon name="plus" :size="16" />
           添加并分享
         </button>
@@ -109,7 +114,12 @@ function createGroupTask(): void {
         <span class="empty-state__icon"><AppIcon name="library" :size="30" /></span>
         <h2>还没有共享资料</h2>
         <p>添加资料时选择这个小组，或在资料详情中调整分享范围。</p>
-        <button class="primary-button" @click="store.openAddMaterial">添加资料</button>
+        <button
+          class="primary-button"
+          @click="store.openAddMaterial({ groupId: group.id })"
+        >
+          添加资料
+        </button>
       </div>
     </template>
 
@@ -127,7 +137,7 @@ function createGroupTask(): void {
 
       <form
         v-if="showTaskComposer"
-        class="quick-task-form"
+        class="quick-task-form group-task-composer"
         @submit.prevent="createGroupTask"
       >
         <label>
@@ -143,8 +153,17 @@ function createGroupTask(): void {
           </select>
         </label>
         <label>
-          <span>截止日期</span>
-          <input v-model="taskDueDate" type="date" />
+          <span>课程</span>
+          <select v-model="taskCourseId">
+            <option :value="null">未归课程</option>
+            <option v-for="course in store.courses" :key="course.id" :value="course.id">
+              {{ course.name }}
+            </option>
+          </select>
+        </label>
+        <label class="group-task-composer__deadline">
+          <span>截止时间</span>
+          <input v-model="taskDeadline" type="datetime-local" />
         </label>
         <button type="submit" class="primary-button">创建</button>
       </form>

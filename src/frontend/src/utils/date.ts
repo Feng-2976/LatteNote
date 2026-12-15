@@ -19,6 +19,11 @@ export function weekDates(weekStart: string): string[] {
   return Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
 }
 
+export function startOfWeek(value: string): string {
+  const weekday = new Date(`${value}T00:00:00Z`).getUTCDay();
+  return addDays(value, -((weekday + 6) % 7));
+}
+
 export function formatDateRange(weekStart: string): string {
   const end = addDays(weekStart, 6);
   return `${weekStart.replaceAll("-", ".")} — ${end.slice(5).replace("-", ".")}`;
@@ -47,10 +52,8 @@ export function formatTaskDue(value: string | null): string {
   return formatter.format(date).replaceAll("/", "/");
 }
 
-export function dueHour(value: string | null): number | null {
-  if (!value) return null;
-  const match = value.match(/T(\d{2}):/);
-  return match ? Number(match[1]) : null;
+export function dueTime(value: string | null): string | null {
+  return value?.match(/T(\d{2}:\d{2})/)?.[1] ?? null;
 }
 
 export function dueDateOnly(value: string | null): string | null {

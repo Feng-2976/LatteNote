@@ -1,8 +1,15 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import AppIcon from "./AppIcon.vue";
 import { usePrototypeStore } from "../stores/prototype";
-import { dueDateOnly, dueHour, formatDayNumber, weekDates } from "../utils/date";
+import {
+  dueDateOnly,
+  dueTime,
+  formatDayNumber,
+  formatMonthDay,
+  weekDates,
+} from "../utils/date";
+import { formatScheduleTime, weekDayNames } from "../utils/schedule";
 
 const props = defineProps<{
   weekStart: string;
@@ -13,18 +20,10 @@ const emit = defineEmits<{
 }>();
 
 const store = usePrototypeStore();
-const selectedDate = ref("2026-11-03");
-const calendarHours = Array.from({ length: 15 }, (_, index) => index + 8);
-const weekDayNames = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+const selectedDate = computed(() => store.calendarDate);
 const dates = computed(() => weekDates(props.weekStart));
-
-watch(
-  () => props.weekStart,
-  () => {
-    if (!dates.value.includes(selectedDate.value)) {
-      selectedDate.value = dates.value[0];
-    }
-  },
+const courseHours = computed(() =>
+  store.schedule.flatMap((block) => [block.startHour, block.endHour]),
 );
 
 const visibleTasks = computed(() =>
@@ -32,6 +31,38 @@ const visibleTasks = computed(() =>
     (task) => task.dueAt && dates.value.includes(dueDateOnly(task.dueAt) ?? ""),
   ),
 );
+const firstHour = computed(
+  () =>
+    Math.floor(
+      Math.min(
+        8,
+        ...courseHours.value,
+        ...visibleTasks.value.map((task) => taskHour(task.dueAt)),
+      ) / 2,
+    ) * 2,
+);
+const lastHour = computed(
+  () =>
+    Math.ceil(
+      Math.max(
+        22,
+        ...courseHours.value,
+        ...visibleTasks.value.map((task) => taskHour(task.dueAt) + 0.1),
+      ) / 2,
+    ) * 2,
+);
+const hourSpan = computed(() => lastHour.value - firstHour.value);
+const calendarHours = computed(() =>
+  Array.from(
+    { length: hourSpan.value / 2 + 1 },
+    (_, index) => firstHour.value + index * 2,
+  ),
+);
+
+function taskHour(value: string | null): number {
+  const [hours, minutes] = (dueTime(value) ?? "08:00").split(":").map(Number);
+  return hours + minutes / 60;
+}
 
 const selectedDayItems = computed(() => {
   const schedules = store.schedule
@@ -40,6 +71,7 @@ const selectedDayItems = computed(() => {
       id: block.id,
       kind: "course" as const,
       hour: block.startHour,
+      time: formatScheduleTime(block.startHour),
       block,
     }));
   const deadlines = visibleTasks.value
@@ -47,14 +79,15 @@ const selectedDayItems = computed(() => {
     .map((task) => ({
       id: task.id,
       kind: "task" as const,
-      hour: dueHour(task.dueAt) ?? 0,
+      hour: taskHour(task.dueAt),
+      time: dueTime(task.dueAt),
       task,
     }));
   return [...schedules, ...deadlines].sort((left, right) => left.hour - right.hour);
 });
 
 function selectDate(date: string): void {
-  selectedDate.value = date;
+  store.calendarDate = date;
 }
 
 function scheduleBlocks(dayIndex: number) {
@@ -66,16 +99,16 @@ function tasksForDay(date: string) {
 }
 
 function topForHour(hour: number): string {
-  return `${((hour - 8) / 14) * 100}%`;
+  return `${((hour - firstHour.value) / hourSpan.value) * 100}%`;
 }
 
 function heightForSchedule(start: number, end: number): string {
-  return `${Math.max(8, ((end - start) / 14) * 100)}%`;
+  return `${Math.max(8, ((end - start) / hourSpan.value) * 100)}%`;
 }
 </script>
 
 <template>
-  <section class="week-calendar" aria-label="本周课程与截止时间">
+  <section class="week-calendar" aria-label="周历课程与截止时间">
     <div class="week-calendar__desktop">
       <div class="calendar-head">
         <div class="calendar-head__spacer" />
@@ -86,18 +119,25 @@ function heightForSchedule(start: number, end: number): string {
           :class="{
             'calendar-day--selected': selectedDate === date,
             'calendar-day--weekend': index > 4,
+            'calendar-day--today': store.today === date,
           }"
+          :aria-current="store.today === date ? 'date' : undefined"
+          :aria-pressed="selectedDate === date"
           @click="selectDate(date)"
         >
           <span>{{ weekDayNames[index] }}</span>
           <strong>{{ formatDayNumber(date) }}</strong>
+          <small v-if="store.today === date" class="calendar-today-label">今天</small>
         </button>
       </div>
 
-      <div class="calendar-body">
+      <div
+        class="calendar-body"
+        :style="{ '--calendar-grid-step': `${200 / hourSpan}%` }"
+      >
         <div class="calendar-axis">
           <span
-            v-for="hour in calendarHours.filter((value) => value % 2 === 0)"
+            v-for="hour in calendarHours"
             :key="hour"
             :style="{ top: topForHour(hour) }"
           >
@@ -112,6 +152,7 @@ function heightForSchedule(start: number, end: number): string {
           :class="{
             'calendar-column--selected': selectedDate === date,
             'calendar-column--weekend': dayIndex > 4,
+            'calendar-column--today': store.today === date,
           }"
         >
           <button
@@ -127,8 +168,8 @@ function heightForSchedule(start: number, end: number): string {
             <strong>{{ store.courseById(block.courseId)?.name }}</strong>
             <span>{{ block.location }}</span>
             <small>
-              {{ String(block.startHour).padStart(2, "0") }}:00 —
-              {{ String(block.endHour).padStart(2, "0") }}:00
+              {{ formatScheduleTime(block.startHour) }} —
+              {{ formatScheduleTime(block.endHour) }}
             </small>
           </button>
 
@@ -136,10 +177,10 @@ function heightForSchedule(start: number, end: number): string {
             v-for="task in tasksForDay(date)"
             :key="task.id"
             class="deadline-block"
-            :style="{ top: topForHour(dueHour(task.dueAt) ?? 8) }"
+            :style="{ top: topForHour(taskHour(task.dueAt)) }"
             @click="store.openTask(task.id)"
           >
-            <span>◇ {{ String(dueHour(task.dueAt)).padStart(2, "0") }}:00</span>
+            <span>◇ {{ dueTime(task.dueAt) }}</span>
             <strong>{{ task.title }}</strong>
           </button>
         </div>
@@ -157,17 +198,23 @@ function heightForSchedule(start: number, end: number): string {
         <button
           v-for="(date, index) in dates"
           :key="date"
-          :class="{ 'is-selected': selectedDate === date }"
+          :class="{
+            'is-selected': selectedDate === date,
+            'is-today': store.today === date,
+          }"
+          :aria-current="store.today === date ? 'date' : undefined"
+          :aria-pressed="selectedDate === date"
           @click="selectDate(date)"
         >
           <span>{{ weekDayNames[index].slice(1) }}</span>
           <strong>{{ formatDayNumber(date) }}</strong>
+          <small v-if="store.today === date" class="calendar-today-label">今天</small>
         </button>
       </div>
 
       <div class="mobile-agenda">
         <div v-for="item in selectedDayItems" :key="item.id" class="mobile-agenda__row">
-          <time>{{ String(item.hour).padStart(2, "0") }}:00</time>
+          <time>{{ item.time }}</time>
           <button
             v-if="item.kind === 'course'"
             class="mobile-agenda__card mobile-agenda__card--course"
@@ -175,8 +222,8 @@ function heightForSchedule(start: number, end: number): string {
           >
             <strong>{{ store.courseById(item.block.courseId)?.name }}</strong>
             <span>
-              {{ String(item.block.startHour).padStart(2, "0") }}:00 —
-              {{ String(item.block.endHour).padStart(2, "0") }}:00
+              {{ formatScheduleTime(item.block.startHour) }} —
+              {{ formatScheduleTime(item.block.endHour) }}
             </span>
             <small>{{ item.block.location }}</small>
           </button>
@@ -198,7 +245,7 @@ function heightForSchedule(start: number, end: number): string {
 
         <div v-if="!selectedDayItems.length" class="empty-state empty-state--compact">
           <span class="empty-state__icon"><AppIcon name="calendar" :size="28" /></span>
-          <strong>今天没有课程或截止事项</strong>
+          <strong>{{ formatMonthDay(selectedDate) }}没有课程或截止事项</strong>
           <p>可以添加一条资料，把它转为待办。</p>
         </div>
       </div>

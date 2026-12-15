@@ -1,9 +1,16 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import AppIcon from "./AppIcon.vue";
 import { usePrototypeStore } from "../stores/prototype";
 import type { MaterialType } from "../types/domain";
 import { useDialogA11y } from "../composables/useDialogA11y";
+import { saveMaterialCover } from "../data/materialCoverStorage";
+
+interface DraftAttachment {
+  key: number;
+  name: string;
+  previewUrl: string | null;
+}
 
 const store = usePrototypeStore();
 const { setDialogElement } = useDialogA11y(
@@ -12,15 +19,36 @@ const { setDialogElement } = useDialogA11y(
   { initialFocusSelector: "input:not([type='file'])" },
 );
 const title = ref("");
-const courseId = ref<string | null>("course-hci");
-const weekNumber = ref<number | null>(11);
+const courseId = ref<string | null>(null);
+const weekNumber = ref<number | string>("");
 const type = ref<MaterialType>("study_material");
 const description = ref("");
 const sourceUrl = ref("");
 const tags = ref("");
-const attachmentNames = ref<string[]>([]);
+const form = ref<HTMLFormElement | null>(null);
+const attachments = ref<DraftAttachment[]>([]);
+let nextAttachmentKey = 0;
 const shareGroupIds = ref<string[]>([]);
 const error = ref("");
+const coverFile = ref<File | null>(null);
+const coverPreview = ref("");
+const saving = ref(false);
+const visibleTo = computed(() =>
+  store.groups
+    .filter((group) => shareGroupIds.value.includes(group.id))
+    .map((group) => group.name),
+);
+
+watch(
+  () => store.addMaterialOpen,
+  (open) => {
+    if (!open) return;
+    const { courseId: defaultCourse, groupId: defaultGroup } = store.addMaterialContext;
+    courseId.value = store.courseById(defaultCourse ?? null)?.id ?? null;
+    const group = store.groupById(defaultGroup ?? null);
+    shareGroupIds.value = group ? [group.id] : [];
+  },
+);
 
 const typeOptions: Array<{ value: MaterialType; label: string }> = [
   { value: "assignment", label: "作业要求" },
@@ -31,23 +59,85 @@ const typeOptions: Array<{ value: MaterialType; label: string }> = [
 
 function onFiles(event: Event): void {
   const input = event.target as HTMLInputElement;
-  attachmentNames.value = Array.from(input.files ?? []).map((file) => file.name);
+  for (const file of Array.from(input.files ?? [])) {
+    attachments.value.push({
+      key: nextAttachmentKey++,
+      name: file.name,
+      previewUrl: file.type.startsWith("image/") ? URL.createObjectURL(file) : null,
+    });
+  }
+  input.value = "";
 }
+
+function removeAttachment(index: number): void {
+  const [attachment] = attachments.value.splice(index, 1);
+  if (attachment) releasePreview(attachment);
+}
+
+function releasePreview(attachment: DraftAttachment): void {
+  if (!attachment.previewUrl) return;
+  URL.revokeObjectURL(attachment.previewUrl);
+  attachment.previewUrl = null;
+}
+
+function clearAttachments(): void {
+  for (const attachment of attachments.value) {
+    releasePreview(attachment);
+  }
+  attachments.value = [];
+}
+
+function chooseCover(event: Event): void {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (file) {
+    if (coverPreview.value) URL.revokeObjectURL(coverPreview.value);
+    coverFile.value = file;
+    coverPreview.value = URL.createObjectURL(file);
+  }
+  input.value = "";
+}
+
+function clearCover(): void {
+  if (coverPreview.value) URL.revokeObjectURL(coverPreview.value);
+  coverFile.value = null;
+  coverPreview.value = "";
+}
+
+onBeforeUnmount(() => {
+  clearAttachments();
+  clearCover();
+});
 
 function close(): void {
   error.value = "";
   store.closeAddMaterial();
 }
 
-function submit(): void {
+async function submit(): Promise<void> {
+  if (saving.value) return;
+  if (!form.value?.reportValidity()) return;
   if (!title.value.trim()) {
     error.value = "请填写资料标题";
     return;
   }
+  const id = `material-${crypto.randomUUID()}`;
+  if (coverFile.value) {
+    saving.value = true;
+    try {
+      await saveMaterialCover(id, coverFile.value);
+    } catch {
+      error.value = "封面保存失败，请检查浏览器存储空间后重试。";
+      saving.value = false;
+      return;
+    }
+    saving.value = false;
+  }
   store.addMaterial({
+    id,
     title: title.value,
     courseId: courseId.value,
-    weekNumber: weekNumber.value,
+    weekNumber: typeof weekNumber.value === "number" ? weekNumber.value : null,
     type: type.value,
     description: description.value,
     sourceUrl: sourceUrl.value.trim() || null,
@@ -55,21 +145,23 @@ function submit(): void {
       .split(/[,，]/)
       .map((tag) => tag.trim())
       .filter(Boolean),
-    attachmentNames: attachmentNames.value,
+    attachmentNames: attachments.value.map((attachment) => attachment.name),
     shareGroupIds: shareGroupIds.value,
   });
   title.value = "";
+  weekNumber.value = "";
   description.value = "";
   sourceUrl.value = "";
   tags.value = "";
-  attachmentNames.value = [];
+  clearAttachments();
+  clearCover();
   shareGroupIds.value = [];
 }
 </script>
 
 <template>
   <div v-if="store.addMaterialOpen" class="modal-layer">
-    <button class="modal-scrim" aria-label="关闭新增资料" @click="close" />
+    <div class="modal-scrim" aria-hidden="true" />
     <section
       :ref="setDialogElement"
       class="modal-card add-material-dialog"
@@ -88,7 +180,7 @@ function submit(): void {
         </button>
       </header>
 
-      <form class="stack-form" @submit.prevent="submit">
+      <form ref="form" class="stack-form" @submit.prevent>
         <label class="field">
           <span>标题 <b>*</b></span>
           <input v-model="title" autofocus placeholder="例如：第十一周汇报要求" />
@@ -110,7 +202,7 @@ function submit(): void {
             </select>
           </label>
           <label class="field">
-            <span>教学周</span>
+            <span>教学周（选填）</span>
             <input v-model.number="weekNumber" type="number" min="1" max="20" />
           </label>
         </div>
@@ -140,18 +232,42 @@ function submit(): void {
         </label>
 
         <label class="upload-zone">
-          <input
-            type="file"
-            multiple
-            accept="image/*,.pdf,.txt,.doc,.docx,.ppt,.pptx"
-            @change="onFiles"
-          />
+          <input type="file" multiple aria-label="添加照片或文件" @change="onFiles" />
           <span class="upload-zone__icon"><AppIcon name="photo" :size="24" /></span>
-          <strong>{{
-            attachmentNames.length ? attachmentNames.join("、") : "添加照片或文件"
-          }}</strong>
-          <small>原型会记录文件名；后端接入后上传至私有 Bucket。</small>
+          <strong>添加照片或文件</strong>
+          <small>可多选，也可以分批添加。保存后保留文件名。</small>
         </label>
+        <ul v-if="attachments.length" class="selected-files">
+          <li v-for="(attachment, index) in attachments" :key="attachment.key">
+            <img
+              v-if="attachment.previewUrl"
+              :src="attachment.previewUrl"
+              :alt="`${attachment.name}缩略图`"
+              @error="releasePreview(attachment)"
+            />
+            <AppIcon v-else name="file" :size="20" />
+            <span>{{ attachment.name }}</span>
+            <button
+              type="button"
+              class="icon-button"
+              :aria-label="`移除 ${attachment.name}`"
+              @click="removeAttachment(index)"
+            >
+              <AppIcon name="close" :size="16" />
+            </button>
+          </li>
+        </ul>
+
+        <label class="field">
+          <span>封面图（选填）</span>
+          <input type="file" accept="image/*" @change="chooseCover" />
+        </label>
+        <div v-if="coverPreview" class="cover-selection">
+          <img :src="coverPreview" alt="所选封面预览" />
+          <button type="button" class="secondary-button" @click="clearCover">
+            移除封面
+          </button>
+        </div>
 
         <label class="field">
           <span>来源链接</span>
@@ -185,9 +301,17 @@ function submit(): void {
           </label>
         </fieldset>
 
+        <p class="save-audience" aria-live="polite">
+          可见范围：{{ visibleTo.length ? visibleTo.join("、") : "仅自己" }}
+        </p>
         <div class="modal-card__actions">
           <button type="button" class="secondary-button" @click="close">取消</button>
-          <button type="submit" class="primary-button">
+          <button
+            type="button"
+            class="primary-button"
+            :disabled="saving"
+            @click="submit"
+          >
             保存资料
             <AppIcon name="arrow-right" :size="17" />
           </button>

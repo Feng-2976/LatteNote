@@ -2,15 +2,36 @@
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import AppIcon from "./AppIcon.vue";
+import { useDialogA11y } from "../composables/useDialogA11y";
 import { usePrototypeStore } from "../stores/prototype";
 
 const store = usePrototypeStore();
 const route = useRoute();
 const router = useRouter();
 const mobileMenuOpen = ref(false);
+const resetConfirmationOpen = ref(false);
+const resetting = ref(false);
+const { setDialogElement } = useDialogA11y(
+  resetConfirmationOpen,
+  () => {
+    resetConfirmationOpen.value = false;
+  },
+  { initialFocusSelector: "[data-reset-cancel]" },
+);
+
+async function confirmReset(): Promise<void> {
+  if (resetting.value) return;
+  resetting.value = true;
+  try {
+    await store.resetDemo();
+    resetConfirmationOpen.value = false;
+  } finally {
+    resetting.value = false;
+  }
+}
 
 const navItems = [
-  { label: "本周", path: "/week", icon: "calendar" },
+  { label: "周历", path: "/week", icon: "calendar" },
   { label: "课程资料", path: "/materials", icon: "library" },
   { label: "待办", path: "/tasks", icon: "check-square" },
 ];
@@ -107,7 +128,7 @@ function openGroup(groupId: string): void {
           </span>
           <AppIcon name="chevron-right" :size="16" />
         </button>
-        <button class="reset-button" @click="store.resetDemo">
+        <button class="reset-button" @click="resetConfirmationOpen = true">
           <AppIcon name="reset" :size="15" />
           重置演示数据
         </button>
@@ -124,7 +145,12 @@ function openGroup(groupId: string): void {
           <AppIcon name="menu" :size="22" />
         </button>
         <strong>{{ pageTitle }}</strong>
-        <button class="mobile-add" aria-label="添加资料" @click="store.openAddMaterial">
+        <button
+          v-if="route.name === 'week'"
+          class="mobile-add"
+          aria-label="管理课程"
+          @click="store.courseDialogOpen = true"
+        >
           <AppIcon name="plus" :size="22" />
         </button>
       </header>
@@ -132,5 +158,38 @@ function openGroup(groupId: string): void {
         <slot />
       </div>
     </main>
+  </div>
+  <div v-if="resetConfirmationOpen" class="modal-layer">
+    <button
+      class="modal-scrim"
+      aria-label="关闭重置确认"
+      @click="resetConfirmationOpen = false"
+    />
+    <section
+      :ref="setDialogElement"
+      class="modal-card reset-confirmation"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="reset-confirm-title"
+      aria-describedby="reset-confirm-description"
+      tabindex="-1"
+    >
+      <h2 id="reset-confirm-title">重置演示数据？</h2>
+      <p id="reset-confirm-description">
+        当前浏览器中新增或修改的课程、资料、待办和小组将被清除。
+      </p>
+      <div class="modal-card__actions">
+        <button
+          class="secondary-button"
+          data-reset-cancel
+          @click="resetConfirmationOpen = false"
+        >
+          取消
+        </button>
+        <button class="primary-button" :disabled="resetting" @click="confirmReset">
+          确认重置
+        </button>
+      </div>
+    </section>
   </div>
 </template>

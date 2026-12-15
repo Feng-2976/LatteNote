@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref } from "vue";
 import AppIcon from "../components/AppIcon.vue";
 import TaskRow from "../components/TaskRow.vue";
 import { usePrototypeStore } from "../stores/prototype";
@@ -8,11 +8,16 @@ const store = usePrototypeStore();
 const scope = ref<"all" | "personal" | "group">("all");
 const courseFilter = ref<string | null>(null);
 const showCompleted = ref(false);
+const completedToggle = ref<HTMLButtonElement | null>(null);
+const completionMessage = computed(() =>
+  showCompleted.value ? "已移入下方「已完成」" : "已移入「已完成」，展开即可查看",
+);
+const completionPreviews = new Set<HTMLElement>();
 const showComposer = ref(false);
 const taskTitle = ref("");
 const taskCourseId = ref<string | null>("course-hci");
-const taskDueDate = ref("2026-11-07");
-const taskDueTime = ref("18:00");
+const taskDueDate = ref(store.today);
+const taskDueTime = ref(store.demoNow.slice(11));
 
 const filteredTasks = computed(() =>
   store.tasks.filter((task) => {
@@ -23,7 +28,7 @@ const filteredTasks = computed(() =>
   }),
 );
 
-const upcoming = computed(() =>
+const withDue = computed(() =>
   filteredTasks.value
     .filter((task) => task.status !== "completed" && task.dueAt)
     .sort((left, right) => (left.dueAt ?? "").localeCompare(right.dueAt ?? "")),
@@ -34,6 +39,74 @@ const withoutDue = computed(() =>
 const completed = computed(() =>
   filteredTasks.value.filter((task) => task.status === "completed"),
 );
+
+async function showCompletion(row: HTMLElement, fromKeyboard: boolean): Promise<void> {
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const start = row.getBoundingClientRect();
+  const preview = reduceMotion ? null : (row.cloneNode(true) as HTMLElement);
+  await nextTick();
+
+  const heading = completedToggle.value;
+  if (!heading) return;
+  if (fromKeyboard) heading.focus({ preventScroll: true });
+  if (!preview) return;
+
+  const destination = heading.getBoundingClientRect();
+  const visible = destination.bottom > 0 && destination.top < window.innerHeight;
+  const y = visible
+    ? destination.top + (destination.height - start.height) / 2 - start.top
+    : 24;
+  preview.classList.add("task-row--completion-preview");
+  preview.inert = true;
+  preview.setAttribute("aria-hidden", "true");
+  Object.assign(preview.style, {
+    left: `${start.left}px`,
+    top: `${start.top}px`,
+    width: `${start.width}px`,
+    height: `${start.height}px`,
+  });
+  document.body.append(preview);
+  completionPreviews.add(preview);
+
+  const flight = preview.animate(
+    [
+      { opacity: 1, transform: "translateY(0) scaleY(1)" },
+      {
+        opacity: 0.9,
+        transform: `translateY(${y * 0.82}px) scaleY(.94)`,
+        offset: 0.7,
+      },
+      {
+        opacity: 0,
+        transform: `translateY(${y}px) scaleY(${visible ? 0.78 : 0.98})`,
+      },
+    ],
+    { duration: 460, easing: "cubic-bezier(.22, .75, .3, 1)" },
+  );
+  try {
+    await flight.finished;
+    if (visible && heading.isConnected) {
+      heading.animate(
+        [
+          { backgroundColor: "var(--success-soft)" },
+          { backgroundColor: "var(--success-soft)", offset: 0.6 },
+          { backgroundColor: "transparent" },
+        ],
+        { duration: 1400, easing: "ease-out" },
+      );
+    }
+  } catch {
+    // The animation can be interrupted when leaving the page.
+  } finally {
+    preview.remove();
+    completionPreviews.delete(preview);
+  }
+}
+
+onBeforeUnmount(() => {
+  for (const preview of completionPreviews) preview.remove();
+  completionPreviews.clear();
+});
 
 function createQuickTask(): void {
   if (!taskTitle.value.trim()) {
@@ -49,6 +122,8 @@ function createQuickTask(): void {
       : null,
   });
   taskTitle.value = "";
+  taskDueDate.value = store.today;
+  taskDueTime.value = store.demoNow.slice(11);
   showComposer.value = false;
 }
 </script>
@@ -59,7 +134,6 @@ function createQuickTask(): void {
       <div>
         <p class="eyebrow">按截止时间排列</p>
         <h1>待办</h1>
-        <p class="page-subtitle">个人待办与小组任务统一查看，完成状态可以随时恢复。</p>
       </div>
       <button
         class="primary-button page-header__action"
@@ -114,19 +188,46 @@ function createQuickTask(): void {
               团队
             </button>
           </div>
-          <span>{{ upcoming.length + withoutDue.length }} 项待完成</span>
+          <span>{{ withDue.length + withoutDue.length }} 项待完成</span>
+        </div>
+
+        <div class="mobile-course-filters" aria-label="按课程筛选">
+          <button
+            class="filter-pill"
+            :class="{ 'is-active': courseFilter === null }"
+            :aria-pressed="courseFilter === null"
+            @click="courseFilter = null"
+          >
+            全部
+          </button>
+          <button
+            v-for="course in store.courses"
+            :key="course.id"
+            class="filter-pill"
+            :class="{ 'is-active': courseFilter === course.id }"
+            :aria-pressed="courseFilter === course.id"
+            @click="courseFilter = course.id"
+          >
+            {{ course.shortName || course.name }}
+          </button>
         </div>
 
         <section class="task-section">
           <div class="section-heading">
-            <h2>即将截止</h2>
-            <span>{{ upcoming.length }}</span>
+            <h2>有截止时间</h2>
+            <span>{{ withDue.length }}</span>
           </div>
-          <div v-if="upcoming.length" class="task-list">
-            <TaskRow v-for="task in upcoming" :key="task.id" :task="task" />
+          <div v-if="withDue.length" class="task-list">
+            <TaskRow
+              v-for="task in withDue"
+              :key="task.id"
+              :task="task"
+              :completion-message="completionMessage"
+              @completing="showCompletion"
+            />
           </div>
           <div v-else class="empty-state empty-state--compact">
-            <strong>当前筛选下没有即将截止的待办</strong>
+            <strong>当前筛选下没有设置截止时间的待办</strong>
             <p>可以切换筛选或新建一项。</p>
           </div>
         </section>
@@ -137,11 +238,23 @@ function createQuickTask(): void {
             <span>{{ withoutDue.length }}</span>
           </div>
           <div class="task-list">
-            <TaskRow v-for="task in withoutDue" :key="task.id" :task="task" />
+            <TaskRow
+              v-for="task in withoutDue"
+              :key="task.id"
+              :task="task"
+              :completion-message="completionMessage"
+              @completing="showCompletion"
+            />
           </div>
         </section>
 
-        <button class="completed-toggle" @click="showCompleted = !showCompleted">
+        <button
+          ref="completedToggle"
+          class="completed-toggle"
+          :aria-expanded="showCompleted"
+          aria-controls="completed-task-list"
+          @click="showCompleted = !showCompleted"
+        >
           <AppIcon
             :name="showCompleted ? 'chevron-down' : 'chevron-right'"
             :size="16"
@@ -149,7 +262,11 @@ function createQuickTask(): void {
           已完成
           <span>{{ completed.length }}</span>
         </button>
-        <div v-if="showCompleted && completed.length" class="task-list">
+        <div
+          v-show="showCompleted && completed.length"
+          id="completed-task-list"
+          class="task-list"
+        >
           <TaskRow v-for="task in completed" :key="task.id" :task="task" />
         </div>
       </div>
@@ -170,7 +287,7 @@ function createQuickTask(): void {
           :class="{ 'is-active': courseFilter === course.id }"
           @click="courseFilter = course.id"
         >
-          <span>{{ course.shortName }}</span>
+          <span>{{ course.shortName || course.name }}</span>
           <small>{{
             store.tasks.filter(
               (task) => task.courseId === course.id && task.status !== "completed",
