@@ -44,8 +44,12 @@ function openGroup(groupId: string): void {
     <aside class="sidebar" :class="{ 'sidebar--open': mobileMenuOpen }">
       <div class="sidebar__brand-row">
         <div class="brand">
-          <span class="brand__mark"><AppIcon name="grid" :size="18" /></span>
-          <span class="brand__name">课序</span>
+          <span class="brand__mark" aria-hidden="true"></span>
+          <span class="brand__wordmark">
+            <span class="brand__latin" lang="en">LatteNote</span>
+            <span class="brand__separator" aria-hidden="true">·</span>
+            <span class="brand__name">课序</span>
+          </span>
         </div>
         <button
           class="icon-button sidebar__close"

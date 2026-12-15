@@ -117,6 +117,14 @@ small {
   border-right: 1px solid var(--border);
 }
 
+@font-face {
+  font-family: "Dancing Script";
+  src: url("../assets/brand/DancingScript.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
 .sidebar__brand-row {
   display: flex;
   align-items: center;
@@ -127,25 +135,68 @@ small {
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  white-space: nowrap;
 }
 
 .brand__mark {
-  display: grid;
-  width: 30px;
-  height: 30px;
-  place-items: center;
-  color: var(--text);
+  position: relative;
+  width: 25px;
+  height: 27px;
+  flex: none;
+  color: #765440;
+  background: #f1e8dd;
+  border: 1.5px solid currentColor;
+  border-radius: 6px 9px 8px 6px;
+  transform: rotate(-7deg);
+}
+
+.brand__mark::before,
+.brand__mark::after {
+  position: absolute;
+  left: 5px;
+  height: 1.5px;
+  background: currentColor;
+  border-radius: 999px;
+  content: "";
+}
+
+.brand__mark::before {
+  top: 8px;
+  width: 11px;
+}
+
+.brand__mark::after {
+  top: 13px;
+  width: 7px;
+}
+
+.brand__wordmark {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.brand__latin {
+  color: #624635;
+  font-family: "Dancing Script", "Segoe Script", "Snell Roundhand", cursive;
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.brand__separator {
+  color: var(--text-muted);
 }
 
 .brand__name {
-  font-size: 1.18rem;
+  font-size: 1.1rem;
   font-weight: 750;
   letter-spacing: -0.045em;
 }
 
 .sidebar__term {
-  margin: 5px 0 30px 48px;
+  margin: 5px 0 30px 41px;
   color: var(--text-muted);
   font-size: 0.72rem;
 }
@@ -2172,6 +2223,30 @@ small {
 
   .quick-task-form {
     grid-template-columns: 1fr 1fr;
+  }
+
+}
+
+@media (min-width: 821px) and (max-width: 1180px) {
+  .brand {
+    gap: 6px;
+  }
+
+  .brand__mark {
+    width: 22px;
+    height: 24px;
+  }
+
+  .brand__wordmark {
+    gap: 4px;
+  }
+
+  .brand__latin {
+    font-size: 1.35rem;
+  }
+
+  .sidebar__term {
+    margin-left: 37px;
   }
 }
 
