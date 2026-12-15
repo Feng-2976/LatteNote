@@ -19,6 +19,7 @@ import type {
   TaskStatus,
 } from "../types/domain";
 import { addDays, parseDateOnly, startOfWeek } from "../utils/date";
+import { clearTaskComments } from "../data/taskComments";
 import { clearMaterialCovers } from "../data/materialCoverStorage";
 
 const STORAGE_KEY = "lattenote-prototype-v1";
@@ -109,7 +110,14 @@ export const usePrototypeStore = defineStore("prototype", () => {
       ? [...savedMaterials, cloneSeed(prototypeTools)]
       : savedMaterials,
   );
-  const tasks = ref<Task[]>(saved?.tasks ?? newDemoTasks(demoToday));
+  const sampleTask = seedTasks.find((task) => task.id === "task-demo-progress")!;
+  const tasks = ref<Task[]>(
+    saved?.tasks
+      ? saved.tasks.some((task) => task.id === sampleTask.id)
+        ? saved.tasks
+        : [cloneSeed(sampleTask), ...saved.tasks]
+      : newDemoTasks(demoToday),
+  );
   const weekStart = ref(demoWeekStart);
   const calendarDate = ref(demoToday);
   const activeGroupId = ref(groups.value[0]?.id ?? "");
@@ -397,10 +405,10 @@ export const usePrototypeStore = defineStore("prototype", () => {
     tasks.value = newDemoTasks(demoToday);
     activeGroupId.value = groups.value[0]?.id ?? "";
     try {
-      await clearMaterialCovers();
+      await Promise.all([clearTaskComments(), clearMaterialCovers()]);
       showToast("演示数据已恢复", "success");
     } catch {
-      showToast("演示数据已恢复，但本地封面未能清除", "error");
+      showToast("演示数据已恢复，但本地评论或封面未能清除", "error");
     }
   }
 

@@ -1937,6 +1937,55 @@ small {
   overflow-wrap: anywhere;
 }
 
+.task-comment {
+  display: grid;
+  gap: 8px;
+  margin-block: 10px 14px;
+  padding: 12px;
+  background: var(--canvas-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.task-comment__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.78rem;
+}
+
+.task-comment__header small {
+  color: var(--text-muted);
+}
+
+.task-comment__avatar {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  color: var(--text-soft);
+  background: var(--surface-muted);
+  border-radius: 50%;
+}
+
+.task-comment__text {
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.task-comment__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.task-comments .stack-form {
+  margin-top: 12px;
+}
+
 .field-grid {
   display: grid;
   grid-template-columns: 1fr 0.42fr;

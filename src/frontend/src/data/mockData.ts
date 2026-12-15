@@ -242,6 +242,16 @@ export const seedMaterials: Material[] = [
 
 export const seedTasks: Task[] = [
   {
+    id: "task-demo-progress",
+    title: "整理访谈发现与设计建议",
+    courseId: "course-hci",
+    groupId: "group-hci",
+    dueAt: "2026-11-05T18:00:00+08:00",
+    status: "in_progress",
+    sourceMaterialId: null,
+    assignee: "林同学",
+  },
+  {
     id: "task-requirements",
     title: "完成需求分析初稿",
     courseId: "course-hci",

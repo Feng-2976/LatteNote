@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from "vue";
 import { materialPreviewHeading } from "../data/materialCovers";
 import { useMaterialCover } from "../composables/useMaterialCover";
 import AppIcon from "./AppIcon.vue";
+import TaskComments from "./TaskComments.vue";
 import { usePrototypeStore } from "../stores/prototype";
 import { formatTaskDue } from "../utils/date";
 import { useDialogA11y } from "../composables/useDialogA11y";
@@ -355,6 +356,8 @@ const typeLabels = {
               </button>
             </div>
           </div>
+
+          <TaskComments :key="task.id" :task-id="task.id" />
 
           <div v-if="sourceMaterial" class="detail-section">
             <h3>来源资料</h3>

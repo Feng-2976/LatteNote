@@ -176,7 +176,7 @@ function openGroup(groupId: string): void {
     >
       <h2 id="reset-confirm-title">重置演示数据？</h2>
       <p id="reset-confirm-description">
-        当前浏览器中新增或修改的课程、资料、待办和小组将被清除。
+        当前浏览器中新增或修改的课程、资料、待办、评论和小组将被清除。
       </p>
       <div class="modal-card__actions">
         <button
