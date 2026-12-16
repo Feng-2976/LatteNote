@@ -55,6 +55,7 @@ const typeOptions: Array<{ value: MaterialType; label: string }> = [
   { value: "announcement", label: "课程通知" },
   { value: "study_material", label: "学习资料" },
   { value: "past_exam", label: "往年题" },
+  { value: "other", label: "其他" },
 ];
 
 function onFiles(event: Event): void {
@@ -110,6 +111,16 @@ onBeforeUnmount(() => {
 });
 
 function close(): void {
+  if (saving.value) return;
+  title.value = "";
+  weekNumber.value = "";
+  type.value = "study_material";
+  description.value = "";
+  sourceUrl.value = "";
+  tags.value = "";
+  shareGroupIds.value = [];
+  clearAttachments();
+  clearCover();
   error.value = "";
   store.closeAddMaterial();
 }
@@ -175,7 +186,7 @@ async function submit(): Promise<void> {
           <p class="eyebrow">收集资料</p>
           <h2 id="add-material-title">添加课程资料</h2>
         </div>
-        <button class="icon-button" aria-label="关闭" @click="close">
+        <button class="icon-button" aria-label="关闭" :disabled="saving" @click="close">
           <AppIcon name="close" :size="20" />
         </button>
       </header>
@@ -305,14 +316,14 @@ async function submit(): Promise<void> {
           可见范围：{{ visibleTo.length ? visibleTo.join("、") : "仅自己" }}
         </p>
         <div class="modal-card__actions">
-          <button type="button" class="secondary-button" @click="close">取消</button>
+          <button type="button" class="secondary-button" :disabled="saving" @click="close">取消</button>
           <button
             type="button"
             class="primary-button"
             :disabled="saving"
             @click="submit"
           >
-            保存资料
+            {{ saving ? "正在保存…" : "保存资料" }}
             <AppIcon name="arrow-right" :size="17" />
           </button>
         </div>

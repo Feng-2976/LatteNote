@@ -26,6 +26,7 @@ const typeOptions: Array<{ value: MaterialType | null; label: string }> = [
   { value: "assignment", label: "作业要求" },
   { value: "study_material", label: "学习资料" },
   { value: "past_exam", label: "往年题" },
+  { value: "other", label: "其他" },
   { value: "announcement", label: "课程通知" },
 ];
 

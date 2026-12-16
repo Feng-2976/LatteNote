@@ -26,6 +26,7 @@ const typeLabels = {
   announcement: "课程通知",
   study_material: "学习资料",
   past_exam: "往年题",
+  other: "其他",
 } satisfies Record<Material["type"], string>;
 
 let resizeObserver: ResizeObserver | undefined;

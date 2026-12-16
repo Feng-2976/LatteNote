@@ -227,7 +227,7 @@ function download(file: File): void {
           class="primary-button"
           :disabled="loading || busy || (!text.trim() && !files.length)"
         >
-          {{ editing ? "保存评论" : "发布评论" }}
+          {{ busy ? (editing ? "正在保存…" : "正在发布…") : (editing ? "保存评论" : "发布评论") }}
         </button>
       </div>
     </form>
