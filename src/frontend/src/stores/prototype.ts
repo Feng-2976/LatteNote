@@ -62,9 +62,10 @@ interface NewTaskInput {
   dueAt: string | null;
   sourceMaterialId?: string | null;
   assignee?: string;
+  description?: string;
 }
 
-type TaskDetailsInput = Pick<NewTaskInput, "title" | "courseId" | "dueAt" | "assignee">;
+type TaskDetailsInput = Pick<NewTaskInput, "title" | "courseId" | "dueAt" | "assignee" | "description">;
 
 interface ToastItem {
   id: string;
@@ -123,6 +124,7 @@ export const usePrototypeStore = defineStore("prototype", () => {
   const activeGroupId = ref(groups.value[0]?.id ?? "");
   const detailMaterialId = ref<string | null>(null);
   const detailTaskId = ref<string | null>(null);
+  const returnTaskId = ref<string | null>(null);
   const addMaterialOpen = ref(false);
   const addMaterialContext = ref<AddMaterialContext>({});
   const shareMaterialId = ref<string | null>(null);
@@ -215,16 +217,19 @@ export const usePrototypeStore = defineStore("prototype", () => {
   }
 
   function openMaterial(id: string): void {
+    returnTaskId.value = detailTaskId.value;
     detailTaskId.value = null;
     detailMaterialId.value = id;
   }
 
   function openTask(id: string): void {
+    returnTaskId.value = null;
     detailMaterialId.value = null;
     detailTaskId.value = id;
   }
 
   function closeDetails(): void {
+    returnTaskId.value = null;
     detailMaterialId.value = null;
     detailTaskId.value = null;
   }
@@ -286,7 +291,12 @@ export const usePrototypeStore = defineStore("prototype", () => {
   function toggleTask(id: string, completionMessage = "已标记为完成"): void {
     const task = taskById(id);
     if (!task) return;
-    task.status = task.status === "completed" ? "not_started" : "completed";
+    if (task.status === "completed") {
+      task.status = task.previousStatus ?? "not_started";
+    } else {
+      task.previousStatus = task.status;
+      task.status = "completed";
+    }
     showToast(
       task.status === "completed" ? completionMessage : "已恢复为未完成",
       "success",
@@ -296,6 +306,9 @@ export const usePrototypeStore = defineStore("prototype", () => {
   function setTaskStatus(id: string, status: TaskStatus): void {
     const task = taskById(id);
     if (!task) return;
+    if (status === "completed" && task.status !== "completed") {
+      task.previousStatus = task.status;
+    }
     task.status = status;
     showToast("任务进度已更新", "success");
   }
@@ -310,6 +323,7 @@ export const usePrototypeStore = defineStore("prototype", () => {
       status: "not_started",
       sourceMaterialId: input.sourceMaterialId ?? null,
       assignee: input.assignee ?? "陈同学",
+      description: input.description?.trim() ?? "",
     };
     tasks.value.unshift(task);
     showToast(input.groupId ? "小组任务已创建" : "待办已创建", "success");
@@ -357,6 +371,7 @@ export const usePrototypeStore = defineStore("prototype", () => {
     task.title = input.title.trim();
     task.courseId = input.courseId;
     task.dueAt = input.dueAt;
+    task.description = input.description?.trim() ?? "";
     task.assignee = input.assignee ?? task.assignee;
     showToast("待办已更新", "success");
   }
@@ -427,6 +442,7 @@ export const usePrototypeStore = defineStore("prototype", () => {
     detailMaterialId,
     detailMaterial,
     detailTaskId,
+    returnTaskId,
     detailTask,
     shareMaterialId,
     shareMaterial,

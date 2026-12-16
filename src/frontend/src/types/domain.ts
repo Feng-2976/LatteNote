@@ -1,5 +1,5 @@
 export type MaterialType =
-  "assignment" | "announcement" | "study_material" | "past_exam";
+  "assignment" | "announcement" | "study_material" | "past_exam" | "other";
 
 export type MaterialPreviewKind =
   "assignment" | "note" | "exam" | "diagram" | "sql" | "quote";
@@ -59,6 +59,8 @@ export interface Task {
   groupId: string | null;
   dueAt: string | null;
   status: TaskStatus;
+  previousStatus?: Exclude<TaskStatus, "completed">;
+  description?: string;
   sourceMaterialId: string | null;
   assignee: string;
 }

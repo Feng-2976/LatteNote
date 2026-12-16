@@ -22,6 +22,7 @@ const draft = ref<{
   title: string;
   courseId: string | null;
   deadline: string;
+  description: string;
   assignee?: string;
   groupId?: string | null;
 } | null>(null);
@@ -56,6 +57,7 @@ function startEditing(target: "personal" | "group" = "personal"): void {
   if (!item) return;
   draft.value = {
     title: item.title,
+    description: task.value?.description ?? "",
     courseId: item.courseId,
     deadline: material.value ? store.demoNow : (task.value?.dueAt?.slice(0, 16) ?? ""),
     groupId:
@@ -83,6 +85,7 @@ function saveTask(): void {
   if (!draft.value?.title.trim()) return;
   const input = {
     title: draft.value.title,
+    description: draft.value.description,
     courseId: draft.value.courseId,
     dueAt: draft.value.deadline ? `${draft.value.deadline}:00+08:00` : null,
     assignee: draft.value.assignee,
@@ -102,6 +105,7 @@ const typeLabels = {
   announcement: "课程通知",
   study_material: "学习资料",
   past_exam: "往年题",
+  other: "其他",
 };
 </script>
 
@@ -111,13 +115,17 @@ const typeLabels = {
     <aside
       :ref="setDialogElement"
       class="detail-drawer"
+      :class="{ 'detail-drawer--split': material && draft }"
       role="dialog"
       aria-modal="true"
       aria-label="详情"
       tabindex="-1"
     >
       <header class="detail-drawer__header">
-        <span class="eyebrow">{{ material ? "资料详情" : "任务详情" }}</span>
+        <button v-if="material && store.returnTaskId && !draft" class="secondary-button" @click="store.openTask(store.returnTaskId)">
+          返回待办
+        </button>
+        <span v-else class="eyebrow">{{ material ? "资料详情" : "任务详情" }}</span>
         <button
           ref="closeDetailButton"
           class="icon-button"
@@ -134,7 +142,14 @@ const typeLabels = {
         aria-labelledby="task-editor-title"
         @submit.prevent="saveTask"
       >
-        <h2 id="task-editor-title">{{ editorTitle }}</h2>
+        <div class="task-editor-heading">
+          <h2 id="task-editor-title">{{ editorTitle }}</h2>
+          <button v-if="material" type="button" class="icon-button" aria-label="关闭待办表单" @click="finishEditing">×</button>
+        </div>
+        <details v-if="material" class="mobile-source-summary">
+          <summary>来源资料 · {{ material.title }}</summary>
+          <p>{{ material.description || material.preview.lines.join(" ") }}</p>
+        </details>
         <label v-if="material && draft.groupId" class="field">
           <span>目标小组</span>
           <select v-model="draft.groupId" @change="draft.assignee = '陈同学'">
@@ -168,6 +183,10 @@ const typeLabels = {
         >
           清除截止时间
         </button>
+        <label class="field">
+          <span>补充说明（选填）</span>
+          <textarea v-model="draft.description" rows="3" />
+        </label>
         <label v-if="taskGroup || draftGroup" class="field">
           <span>负责人</span>
           <select v-model="draft.assignee">
@@ -190,7 +209,7 @@ const typeLabels = {
         </div>
       </form>
 
-      <template v-else-if="material">
+      <div v-if="material" class="material-detail-content">
         <div
           v-if="coverLoading"
           class="material-cover-loading material-cover-loading--detail"
@@ -280,7 +299,7 @@ const typeLabels = {
             </button>
             <button
               v-if="sharedGroups.length"
-              class="secondary-button"
+              class="primary-button"
               @click="startEditing('group')"
             >
               转为小组待办
@@ -291,9 +310,9 @@ const typeLabels = {
             </button>
           </div>
         </div>
-      </template>
+      </div>
 
-      <template v-else-if="task">
+      <template v-else-if="task && !draft">
         <div class="task-detail-hero">
           <span class="deadline-label">◇ 截止事项</span>
           <h2>{{ task.title }}</h2>
@@ -327,6 +346,10 @@ const typeLabels = {
               </dd>
             </div>
           </dl>
+          <div v-if="task.description" class="detail-section">
+            <h3>补充说明</h3>
+            <p class="detail-copy task-description">{{ task.description }}</p>
+          </div>
           <div class="detail-actions">
             <button type="button" class="secondary-button" @click="startEditing()">
               编辑待办
@@ -375,9 +398,7 @@ const typeLabels = {
               <AppIcon name="chevron-right" :size="16" />
             </button>
           </div>
-          <div v-else class="inline-note">
-            任务保留独立内容；来源不可用时不会返回附件或原文。
-          </div>
+          <div v-else-if="task.sourceMaterialId" class="inline-note">来源资料暂时无法找到。</div>
         </div>
       </template>
     </aside>

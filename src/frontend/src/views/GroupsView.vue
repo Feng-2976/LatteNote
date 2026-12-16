@@ -11,7 +11,12 @@ const route = useRoute();
 const tab = ref<"materials" | "tasks">("materials");
 const showTaskComposer = ref(false);
 const taskTitle = ref("");
-const taskDeadline = ref(store.demoNow);
+const taskDueDate = ref("");
+const taskDueTime = ref("");
+const taskDescription = ref("");
+const taskError = ref("");
+const deadlineError = ref("");
+const taskTitleInput = ref<HTMLInputElement | null>(null);
 const taskCourseId = ref<string | null>(null);
 const taskAssignee = ref("陈同学");
 
@@ -43,19 +48,31 @@ const openTasks = computed(() =>
 function createGroupTask(): void {
   if (!group.value) return;
   if (!taskTitle.value.trim()) {
-    store.showToast("请输入任务标题", "error");
+    taskError.value = "请输入待办标题";
+    taskTitleInput.value?.focus();
     return;
   }
+  taskError.value = "";
+  if (Boolean(taskDueDate.value) !== Boolean(taskDueTime.value)) {
+    deadlineError.value = "请同时填写截止日期和时间，或将两项留空。";
+    return;
+  }
+  deadlineError.value = "";
   store.createTask({
     title: taskTitle.value,
+    description: taskDescription.value,
     courseId: taskCourseId.value,
     groupId: group.value.id,
-    dueAt: taskDeadline.value ? `${taskDeadline.value}:00+08:00` : null,
+    dueAt: taskDueDate.value ? `${taskDueDate.value}T${taskDueTime.value}:00+08:00` : null,
     assignee: taskAssignee.value,
   });
   taskTitle.value = "";
   taskCourseId.value = null;
-  taskDeadline.value = store.demoNow;
+  taskDueDate.value = "";
+  taskDueTime.value = "";
+  taskDescription.value = "";
+  taskError.value = "";
+  deadlineError.value = "";
   showTaskComposer.value = false;
 }
 </script>
@@ -131,7 +148,7 @@ function createGroupTask(): void {
         </div>
         <button class="primary-button" @click="showTaskComposer = !showTaskComposer">
           <AppIcon name="plus" :size="16" />
-          新建小组任务
+          新建小组待办
         </button>
       </div>
 
@@ -141,8 +158,9 @@ function createGroupTask(): void {
         @submit.prevent="createGroupTask"
       >
         <label>
-          <span>任务标题</span>
-          <input v-model="taskTitle" autofocus placeholder="例如：完成可用性测试脚本" />
+          <span>待办标题</span>
+          <input ref="taskTitleInput" v-model="taskTitle" autofocus placeholder="例如：完成可用性测试脚本" />
+          <small v-if="taskError" class="field-error" role="alert">{{ taskError }}</small>
         </label>
         <label>
           <span>负责人</span>
@@ -162,10 +180,18 @@ function createGroupTask(): void {
           </select>
         </label>
         <label class="group-task-composer__deadline">
-          <span>截止时间</span>
-          <input v-model="taskDeadline" type="datetime-local" />
+          <span>截止时间（选填）</span>
+          <div class="date-time-pair">
+            <input v-model="taskDueDate" type="date" />
+            <input v-model="taskDueTime" type="time" />
+          </div>
+          <small v-if="deadlineError" class="field-error" role="alert">{{ deadlineError }}</small>
         </label>
-        <button type="submit" class="primary-button">创建</button>
+        <label class="task-description-field">
+          <span>补充说明（选填）</span>
+          <textarea v-model="taskDescription" rows="2" />
+        </label>
+        <button type="submit" class="primary-button">创建待办</button>
       </form>
 
       <div v-if="groupTasks.length" class="task-list group-task-list">
@@ -178,7 +204,7 @@ function createGroupTask(): void {
         <h2>还没有小组待办</h2>
         <p>从共享资料创建任务，或直接写下一个下一步。</p>
         <button class="primary-button" @click="showTaskComposer = true">
-          新建任务
+          新建待办
         </button>
       </div>
     </template>

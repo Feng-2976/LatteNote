@@ -15,9 +15,13 @@ const completionMessage = computed(() =>
 const completionPreviews = new Set<HTMLElement>();
 const showComposer = ref(false);
 const taskTitle = ref("");
-const taskCourseId = ref<string | null>("course-hci");
-const taskDueDate = ref(store.today);
-const taskDueTime = ref(store.demoNow.slice(11));
+const taskCourseId = ref<string | null>(null);
+const taskDueDate = ref("");
+const taskDueTime = ref("");
+const taskDescription = ref("");
+const taskError = ref("");
+const deadlineError = ref("");
+const titleInput = ref<HTMLInputElement | null>(null);
 
 const filteredTasks = computed(() =>
   store.tasks.filter((task) => {
@@ -110,11 +114,19 @@ onBeforeUnmount(() => {
 
 function createQuickTask(): void {
   if (!taskTitle.value.trim()) {
-    store.showToast("请输入待办标题", "error");
+    taskError.value = "请输入待办标题";
+    titleInput.value?.focus();
     return;
   }
+  taskError.value = "";
+  if (Boolean(taskDueDate.value) !== Boolean(taskDueTime.value)) {
+    deadlineError.value = "请同时填写截止日期和时间，或将两项留空。";
+    return;
+  }
+  deadlineError.value = "";
   store.createTask({
     title: taskTitle.value,
+    description: taskDescription.value,
     courseId: taskCourseId.value,
     groupId: null,
     dueAt: taskDueDate.value
@@ -122,8 +134,10 @@ function createQuickTask(): void {
       : null,
   });
   taskTitle.value = "";
-  taskDueDate.value = store.today;
-  taskDueTime.value = store.demoNow.slice(11);
+  taskDueDate.value = "";
+  taskDueTime.value = "";
+  taskCourseId.value = null;
+  taskDescription.value = "";
   showComposer.value = false;
 }
 </script>
@@ -147,7 +161,8 @@ function createQuickTask(): void {
     <form v-if="showComposer" class="quick-task-form" @submit.prevent="createQuickTask">
       <label>
         <span>待办标题</span>
-        <input v-model="taskTitle" autofocus placeholder="下一步要做什么？" />
+        <input ref="titleInput" v-model="taskTitle" autofocus placeholder="下一步要做什么？" />
+        <small v-if="taskError" class="field-error" role="alert">{{ taskError }}</small>
       </label>
       <label>
         <span>课程</span>
@@ -159,13 +174,18 @@ function createQuickTask(): void {
         </select>
       </label>
       <label>
-        <span>截止</span>
+        <span>截止时间（选填）</span>
         <div class="date-time-pair">
           <input v-model="taskDueDate" type="date" />
           <input v-model="taskDueTime" type="time" />
         </div>
+        <small v-if="deadlineError" class="field-error" role="alert">{{ deadlineError }}</small>
       </label>
-      <button type="submit" class="primary-button">添加</button>
+      <label class="task-description-field">
+        <span>补充说明（选填）</span>
+        <textarea v-model="taskDescription" rows="2" />
+      </label>
+      <button type="submit" class="primary-button">创建待办</button>
     </form>
 
     <div class="task-layout">
@@ -185,7 +205,7 @@ function createQuickTask(): void {
               :class="{ 'is-active': scope === 'group' }"
               @click="scope = 'group'"
             >
-              团队
+              小组
             </button>
           </div>
           <span>{{ withDue.length + withoutDue.length }} 项待完成</span>
