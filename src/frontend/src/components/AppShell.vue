@@ -151,7 +151,7 @@ function openGroup(groupId: string): void {
           aria-label="管理课程"
           @click="store.courseDialogOpen = true"
         >
-          <AppIcon name="plus" :size="22" />
+          <span>管理课程</span>
         </button>
       </header>
       <div class="page-scroll">

@@ -77,6 +77,16 @@ function save(): void {
     error.value = "请输入课程名称";
     return;
   }
+  const short = shortName.value.trim();
+  const normalize = (value: string) => value.trim().toLocaleLowerCase();
+  const proposed = [courseName, short].filter(Boolean).map(normalize);
+  if (store.courses.some((course) =>
+    course.id !== selectedCourse.value &&
+    [course.name, course.shortName].filter(Boolean).some((label) => proposed.includes(normalize(label)))
+  ) || (short && normalize(short) === normalize(courseName))) {
+    error.value = "课程名称或简称已被使用，请修改后重试。";
+    return;
+  }
   const blocks = meetings.value.map((meeting) => ({
     dayIndex: meeting.dayIndex,
     startHour: parseScheduleTime(meeting.start),

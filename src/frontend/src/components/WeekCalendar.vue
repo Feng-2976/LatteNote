@@ -229,7 +229,7 @@ function heightForSchedule(start: number, end: number): string {
           </button>
           <button
             v-else
-            class="mobile-agenda__card"
+            class="mobile-agenda__card mobile-agenda__card--deadline"
             @click="store.openTask(item.task.id)"
           >
             <span class="deadline-label">◇ 截止</span>
