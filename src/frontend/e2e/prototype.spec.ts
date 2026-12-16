@@ -60,11 +60,12 @@ test("待办按固定的演示时间判断是否逾期", async ({ page }) => {
   for (const [index, [title, time, overdue]] of cases.entries()) {
     await page.clock.setFixedTime(new Date(`2026-12-14T15:23:0${index}+08:00`));
     await page.getByRole("button", { name: "新建待办", exact: true }).click();
-    await expect(form.locator('input[type="date"]')).toHaveValue("2026-11-03");
-    await expect(form.locator('input[type="time"]')).toHaveValue("09:41");
+    await expect(form.locator('input[type="date"]')).toHaveValue("");
+    await expect(form.locator('input[type="time"]')).toHaveValue("");
+    await form.locator('input[type="date"]').fill("2026-11-03");
     await form.getByPlaceholder("下一步要做什么？").fill(title);
     await form.locator('input[type="time"]').fill(time);
-    await form.getByRole("button", { name: "添加" }).click();
+    await form.getByRole("button", { name: "创建待办" }).click();
     const row = page.locator(".task-row").filter({ hasText: title });
     await expect(row.getByText("已逾期", { exact: true })).toHaveCount(overdue ? 1 : 0);
   }
@@ -244,13 +245,13 @@ test("小组可以创建共享任务", async ({ page }) => {
 
   await expect(page.getByRole("heading", { name: "交互设计小组" })).toBeVisible();
   await page.getByRole("button", { name: /小组待办/ }).click();
-  await page.getByRole("button", { name: "新建小组任务" }).click();
+  await page.getByRole("button", { name: "新建小组待办" }).click();
 
   const quickForm = page.locator(".quick-task-form");
   await quickForm
     .getByPlaceholder("例如：完成可用性测试脚本")
     .fill("整理可用性测试问题清单");
-  await quickForm.getByRole("button", { name: "创建" }).click();
+  await quickForm.getByRole("button", { name: "创建待办" }).click();
 
   await expect(page.getByText("小组任务已创建")).toBeVisible();
   await expect(
