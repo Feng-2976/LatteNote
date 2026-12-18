@@ -15,6 +15,7 @@ interface MeetingDraft {
 
 const store = usePrototypeStore();
 const selectedCourse = ref("");
+const openedFromDetails = computed(() => store.courseDialogCourseId !== null);
 const name = ref("");
 const shortName = ref("");
 const instructor = ref("");
@@ -51,13 +52,13 @@ watch(
   () => store.courseDialogOpen,
   (open) => {
     if (!open) return;
-    selectedCourse.value = "";
+    selectedCourse.value = store.courseDialogCourseId ?? "";
     loadCourse();
   },
 );
 
 function close(): void {
-  store.courseDialogOpen = false;
+  store.closeCourseDialog();
 }
 
 function addMeeting(): void {
@@ -112,23 +113,33 @@ function save(): void {
 </script>
 
 <template>
-  <div v-if="store.courseDialogOpen" class="modal-layer">
-    <div class="modal-scrim" aria-hidden="true" />
+  <div v-if="store.courseDialogOpen" :class="openedFromDetails ? 'drawer-layer' : 'modal-layer'">
+    <div
+      :class="openedFromDetails ? 'drawer-scrim' : 'modal-scrim'"
+      aria-hidden="true"
+      @click="openedFromDetails && close()"
+    />
     <section
       :ref="setDialogElement"
-      class="modal-card"
+      :class="openedFromDetails ? 'detail-drawer' : 'modal-card'"
       role="dialog"
       aria-modal="true"
       aria-labelledby="course-dialog-title"
       tabindex="-1"
     >
-      <header class="modal-card__header">
-        <h2 id="course-dialog-title">管理课程</h2>
+      <header :class="openedFromDetails ? 'detail-drawer__header' : 'modal-card__header'">
+        <h2 id="course-dialog-title" :class="{ eyebrow: openedFromDetails }">
+          {{ openedFromDetails ? "编辑课程" : "管理课程" }}
+        </h2>
         <button class="icon-button" aria-label="关闭" @click="close">
           <AppIcon name="close" :size="20" />
         </button>
       </header>
-      <form class="stack-form" @submit.prevent="save">
+      <form
+        class="stack-form"
+        :class="{ 'detail-drawer__body course-edit-form': openedFromDetails }"
+        @submit.prevent="save"
+      >
         <label class="field">
           <span>新建或编辑</span>
           <select v-model="selectedCourse" @change="loadCourse">
@@ -214,3 +225,9 @@ function save(): void {
     </section>
   </div>
 </template>
+
+<style scoped>
+.course-edit-form {
+  padding-top: 20px;
+}
+</style>

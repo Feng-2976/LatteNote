@@ -16,7 +16,10 @@ const store = usePrototypeStore();
 const { setDialogElement } = useDialogA11y(
   computed(() => store.addMaterialOpen),
   () => close(),
-  { initialFocusSelector: "input:not([type='file'])" },
+  {
+    initialFocusSelector: "input:not([type='file'])",
+    shouldRestoreFocus: () => !store.detailMaterial,
+  },
 );
 const title = ref("");
 const courseId = ref<string | null>(null);
@@ -32,7 +35,8 @@ const shareGroupIds = ref<string[]>([]);
 const error = ref("");
 const coverFile = ref<File | null>(null);
 const coverPreview = ref("");
-const saving = ref(false);
+const savingAction = ref<"material" | "personal-task" | null>(null);
+const saving = computed(() => savingAction.value !== null);
 const visibleTo = computed(() =>
   store.groups
     .filter((group) => shareGroupIds.value.includes(group.id))
@@ -125,7 +129,7 @@ function close(): void {
   store.closeAddMaterial();
 }
 
-async function submit(): Promise<void> {
+async function submit(action: "material" | "personal-task" = "material"): Promise<void> {
   if (saving.value) return;
   if (!form.value?.reportValidity()) return;
   if (!title.value.trim()) {
@@ -134,17 +138,17 @@ async function submit(): Promise<void> {
   }
   const id = `material-${crypto.randomUUID()}`;
   if (coverFile.value) {
-    saving.value = true;
+    savingAction.value = action;
     try {
       await saveMaterialCover(id, coverFile.value);
     } catch {
       error.value = "封面保存失败，请检查浏览器存储空间后重试。";
-      saving.value = false;
+      savingAction.value = null;
       return;
     }
-    saving.value = false;
+    savingAction.value = null;
   }
-  store.addMaterial({
+  const material = store.addMaterial({
     id,
     title: title.value,
     courseId: courseId.value,
@@ -159,6 +163,9 @@ async function submit(): Promise<void> {
     attachmentNames: attachments.value.map((attachment) => attachment.name),
     shareGroupIds: shareGroupIds.value,
   });
+  if (action === "personal-task") {
+    store.openMaterial(material.id, { startPersonalTask: true });
+  }
   title.value = "";
   weekNumber.value = "";
   description.value = "";
@@ -315,16 +322,18 @@ async function submit(): Promise<void> {
         <p class="save-audience" aria-live="polite">
           可见范围：{{ visibleTo.length ? visibleTo.join("、") : "仅自己" }}
         </p>
-        <div class="modal-card__actions">
+        <div class="modal-card__actions add-material-actions">
           <button type="button" class="secondary-button" :disabled="saving" @click="close">取消</button>
           <button
             type="button"
-            class="primary-button"
+            class="secondary-button"
             :disabled="saving"
-            @click="submit"
+            @click="submit('personal-task')"
           >
-            {{ saving ? "正在保存…" : "保存资料" }}
-            <AppIcon name="arrow-right" :size="17" />
+            {{ savingAction === "personal-task" ? "正在保存…" : "保存资料并设为待办" }}
+          </button>
+          <button type="button" class="primary-button" :disabled="saving" @click="submit()">
+            {{ savingAction === "material" ? "正在保存…" : "仅保存资料" }}
           </button>
         </div>
       </form>

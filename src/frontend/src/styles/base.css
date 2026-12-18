@@ -1000,12 +1000,17 @@ small {
 }
 
 .material-grid {
+  --material-grid-gap: 18px;
+
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(max(min(100%, 270px), calc((100% - 3 * var(--material-grid-gap)) / 4)), 1fr)
+  );
   align-items: start;
   grid-auto-rows: var(--material-row-size, 8px);
   grid-auto-flow: row dense;
-  gap: 18px;
+  gap: var(--material-grid-gap);
 }
 
 .material-card {
@@ -1139,23 +1144,23 @@ small {
   line-height: 1.55;
 }
 
-.material-preview--assignment {
-  min-height: 196px;
-  background:
-    linear-gradient(
-      transparent 57%,
-      rgb(29 29 27 / 10%) 57%,
-      rgb(29 29 27 / 10%) calc(57% + 1px),
-      transparent calc(57% + 1px)
-    ),
-    var(--surface-muted);
+.material-preview--assignment > strong {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 1.5rem;
+  letter-spacing: -0.025em;
 }
 
-.material-preview--assignment strong {
-  font-size: 4.6rem;
-  font-weight: 720;
-  letter-spacing: -0.09em;
-  line-height: 0.9;
+.material-preview.material-preview--assignment > strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.material-preview--assignment > p {
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
 }
 
 .material-preview--note {
@@ -1878,6 +1883,10 @@ small {
   border-top: 1px solid var(--border);
 }
 
+.add-material-actions {
+  flex-wrap: wrap;
+}
+
 .stack-form {
   display: grid;
   gap: 15px;
@@ -2357,7 +2366,7 @@ small {
   margin-top: 26px;
 }
 
-.task-detail-hero {
+.detail-hero {
   margin: 18px;
   padding: 26px 24px;
   color: var(--text-on-dark);
@@ -2389,18 +2398,18 @@ small {
   letter-spacing: 0.04em;
 }
 
-.task-detail-hero .deadline-label {
+.detail-hero .deadline-label {
   color: rgb(248 248 245 / 56%);
 }
 
-.task-detail-hero h2 {
+.detail-hero h2 {
   margin: 14px 0 8px;
   color: var(--text-on-dark);
   font-size: 1.6rem;
   line-height: 1.3;
 }
 
-.task-detail-hero p {
+.detail-hero p {
   color: rgb(248 248 245 / 62%);
   font-size: 0.75rem;
 }
@@ -2434,17 +2443,24 @@ small {
   line-height: 1.45;
 }
 
+.task-source-section {
+  margin-top: 16px;
+  padding-top: 0;
+  border-top: 0;
+}
+
 .source-material {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   width: 100%;
   padding: 11px;
   text-align: left;
   background: var(--canvas-soft);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
 }
 
 .source-material > span:nth-child(2) {
@@ -2457,7 +2473,8 @@ small {
 }
 
 .source-material small {
-  font-size: 0.65rem;
+  color: var(--text-soft);
+  font-size: 0.75rem;
 }
 
 /* Toasts */
@@ -3050,7 +3067,7 @@ small {
   }
 
   .detail-preview,
-  .task-detail-hero {
+  .detail-hero {
     margin: 12px;
   }
 

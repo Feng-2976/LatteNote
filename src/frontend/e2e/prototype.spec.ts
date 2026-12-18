@@ -32,8 +32,23 @@ test("周历支持切周、回到今天并进入课程资料", async ({ page }) 
     page.locator(".calendar-column--today.calendar-column--selected"),
   ).toHaveCount(1);
 
-  await page.locator(".course-block").first().click();
-  await expect(page).toHaveURL(/\/materials\?course=/);
+  const courseBlock = page.locator(".course-block").filter({ hasText: "数据库原理" }).first();
+  const details = page.getByRole("dialog", { name: "数据库原理" });
+  await courseBlock.click();
+  await expect(page).toHaveURL(/\/week$/);
+  await expect(details.locator(".detail-hero")).toContainText("数据库原理");
+  await expect(details.locator(".detail-hero")).toContainText("王老师");
+  await expect(details.locator(".detail-list dt")).toHaveText(["上课日期", "上课时间", "教室"]);
+  await expect(details).toContainText("11 月 3 日");
+  await expect(details).toContainText("10:00–12:00");
+  await expect(details).toContainText("教二 105");
+  await page.keyboard.press("Escape");
+  await expect(details).toHaveCount(0);
+  await expect(courseBlock).toBeFocused();
+  await courseBlock.click();
+  await details.getByRole("button", { name: "查看课程资料" }).click();
+  await expect(page).toHaveURL(/\/materials\?course=course-db$/);
+  await expect(page.getByRole("button", { name: "数据库", exact: true })).toHaveClass(/is-active/);
   await expect(page.getByRole("heading", { name: "课程资料" })).toBeVisible();
 
   await page
@@ -47,6 +62,32 @@ test("周历支持切周、回到今天并进入课程资料", async ({ page }) 
   await expect(page.getByRole("heading", { name: "没有匹配的资料" })).toBeVisible();
   await page.getByRole("button", { name: "清除筛选" }).click();
   await expect(page.locator(".material-card")).toHaveCount(seedMaterials.length);
+});
+
+test("手机周历从所选日期打开课程详情，关闭时保留原日期", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/week");
+  const friday = page.locator(".mobile-week-strip").getByRole("button", { name: "五 06" });
+  await friday.click();
+  const courseBlock = page.locator(".mobile-agenda").getByRole("button", { name: /数据库原理/ });
+  await courseBlock.click();
+  const details = page.getByRole("dialog", { name: "数据库原理" });
+  await expect(details).toContainText("11 月 6 日");
+  await expect(details).toContainText("10:00–12:00");
+  await expectNoHorizontalOverflow(page);
+  await details.getByRole("button", { name: "关闭课程详情" }).click();
+  await expect(details).toHaveCount(0);
+  await courseBlock.click();
+  await details.getByRole("button", { name: "编辑课程" }).click();
+  const editor = page.getByRole("dialog", { name: "编辑课程" });
+  await expect(editor.getByLabel("课程名称")).toHaveValue("数据库原理");
+  await expectNoHorizontalOverflow(page);
+  await editor.getByRole("button", { name: "取消", exact: true }).click();
+  await expect(editor).toBeHidden();
+  await expect(friday).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/\/week$/);
+  await page.getByRole("button", { name: "管理课程" }).click();
+  await expect(page.getByRole("dialog", { name: "管理课程" }).getByLabel("新建或编辑")).toHaveValue("");
 });
 
 test("待办按固定的演示时间判断是否逾期", async ({ page }) => {
@@ -81,7 +122,7 @@ test("待办按固定的演示时间判断是否逾期", async ({ page }) => {
   await expect(archivedRow.getByText("已逾期", { exact: true })).toHaveCount(0);
 });
 
-test("资料可以新增、调整分享并转换为待办", async ({ page }) => {
+test("资料可以新增、调整分享并设为待办", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-11-03T10:00:00+08:00"));
   await page.goto("/materials", { waitUntil: "networkidle" });
 
@@ -92,7 +133,7 @@ test("资料可以新增、调整分享并转换为待办", async ({ page }) => 
     .getByPlaceholder("补充课堂上下文、作业要求或阅读摘记")
     .fill("记录五位同学的任务完成路径与主要误操作。");
   await addDialog.locator(".check-row").filter({ hasText: "交互设计小组" }).click();
-  await addDialog.getByRole("button", { name: "保存资料" }).click();
+  await addDialog.getByRole("button", { name: "仅保存资料", exact: true }).click();
 
   await expect(page.getByText("资料已保存到课程资料")).toBeVisible();
   await expect(page.locator(".material-card")).toHaveCount(seedMaterials.length + 1);
@@ -132,7 +173,7 @@ test("资料可以新增、调整分享并转换为待办", async ({ page }) => 
   await expect(
     detailDrawer.getByText("交互设计小组、学习搭子", { exact: true }),
   ).toBeVisible();
-  await detailDrawer.getByRole("button", { name: /转为个人待办/ }).click();
+  await detailDrawer.getByRole("button", { name: /设为个人待办/ }).click();
   await expect(detailDrawer.getByLabel("待办标题")).toHaveValue("可用性测试记录");
   await expect(detailDrawer.getByLabel("截止时间（选填）")).toHaveValue(
     "2026-11-03T09:41",
@@ -212,6 +253,79 @@ test("资料可以新增、调整分享并转换为待办", async ({ page }) => 
   await expect(archivedTask).toBeVisible();
 });
 
+test("保存资料并设为待办时，保留原始通知并能从待办详情上方回看", async ({ page }) => {
+  await page.goto("/materials?course=course-db");
+  await page.getByRole("button", { name: "添加资料", exact: true }).click();
+  const add = page.getByRole("dialog", { name: "添加课程资料" });
+  const convert = add.getByRole("button", { name: "保存资料并设为待办", exact: true });
+  const saveOnly = add.getByRole("button", { name: "仅保存资料", exact: true });
+  await expect(convert).toHaveClass(/secondary-button/);
+  await expect(saveOnly).toHaveClass(/primary-button/);
+  await expect(add.locator(".add-material-actions button")).toHaveText([
+    "取消",
+    "保存资料并设为待办",
+    "仅保存资料",
+  ]);
+  const noticeTitle = "第十二周实验：图书借阅数据库";
+  const taskTitle = "图书借阅数据库实验";
+  await convert.click();
+  await expect(add.getByText("请填写资料标题")).toBeVisible();
+  await add.getByPlaceholder("例如：第十一周汇报要求").fill(noticeTitle);
+  await add.getByRole("button", { name: "课程通知", exact: true }).click();
+  await add.getByRole("textbox", { name: "说明" }).fill("提交 SQL 脚本及简要说明。");
+  await convert.click();
+
+  const detail = page.getByRole("dialog", { name: "详情" });
+  const titleField = detail.getByLabel("待办标题");
+  await expect(add).toBeHidden();
+  await expect(titleField).toHaveValue(noticeTitle);
+  await expect(titleField).toBeFocused();
+  await expect(detail.getByRole("combobox", { name: "所属课程", exact: true })).toHaveValue("course-db");
+  await expect(detail.getByLabel("截止时间（选填）")).toHaveValue("");
+  await titleField.fill(taskTitle);
+  await detail.getByLabel("截止时间（选填）").fill("2026-11-12T20:00");
+  await detail.getByRole("button", { name: "创建待办", exact: true }).click();
+
+  await expect(detail.getByRole("heading", { name: taskTitle, exact: true })).toBeVisible();
+  await expect(detail.getByText(/11\/12.*20:00/)).toBeVisible();
+  const source = detail.getByRole("button", { name: /打开来源资料/ });
+  await expect(source).toBeInViewport();
+  const sourceBounds = await source.boundingBox();
+  const commentsBounds = await detail.getByRole("heading", { name: "评论", exact: true }).boundingBox();
+  expect(sourceBounds?.y ?? Infinity).toBeLessThan(commentsBounds?.y ?? 0);
+  await source.click();
+  await expect(detail.getByRole("heading", { name: noticeTitle, exact: true })).toBeVisible();
+  await detail.getByRole("button", { name: "返回待办", exact: true }).click();
+  await expect(detail.getByRole("heading", { name: taskTitle, exact: true })).toBeVisible();
+
+  await page.goto("/tasks");
+  const task = page.locator(".task-row").filter({ hasText: taskTitle });
+  await expect(task).toHaveCount(1);
+  await task.getByRole("button", { name: new RegExp(taskTitle) }).click();
+  await expect(detail.getByRole("button", { name: /打开来源资料/ })).toBeInViewport();
+});
+
+test("手机保存并进入待办表单后，取消会保留已保存的资料", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/materials?course=course-db");
+  await page.getByRole("button", { name: "添加资料", exact: true }).click();
+  const add = page.getByRole("dialog", { name: "添加课程资料" });
+  const title = "只保存的课程通知";
+  await add.getByPlaceholder("例如：第十一周汇报要求").fill(title);
+  await expect(add.getByRole("button", { name: "仅保存资料", exact: true })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await add.getByRole("button", { name: "保存资料并设为待办", exact: true }).click();
+  const detail = page.getByRole("dialog", { name: "详情" });
+  await expect(detail.getByLabel("待办标题")).toHaveValue(title);
+  await expectNoHorizontalOverflow(page);
+  await detail.getByRole("button", { name: "取消", exact: true }).click();
+  await expect(detail.getByRole("heading", { name: title, exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "关闭详情", exact: true }).last().click();
+  await expect(page.locator(".material-card").filter({ hasText: title })).toHaveCount(1);
+  await page.goto("/tasks");
+  await expect(page.locator(".task-row").filter({ hasText: title })).toHaveCount(0);
+});
+
 test("新增资料预选所在的课程或小组，并显示实际受众", async ({ page }) => {
   await page.goto("/materials?course=course-db", { waitUntil: "networkidle" });
   const form = page.getByRole("dialog", { name: "添加课程资料" });
@@ -234,7 +348,7 @@ test("新增资料预选所在的课程或小组，并显示实际受众", async
   await expect(form.getByText("可见范围：仅自己")).toBeVisible();
   await group.check();
   await form.getByPlaceholder("例如：第十一周汇报要求").fill("组内演示材料");
-  await form.getByRole("button", { name: "保存资料" }).click();
+  await form.getByRole("button", { name: "仅保存资料", exact: true }).click();
   await expect(
     page.locator(".material-card").filter({ hasText: "组内演示材料" }),
   ).toBeVisible();

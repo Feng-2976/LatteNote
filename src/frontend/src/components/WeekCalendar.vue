@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import AppIcon from "./AppIcon.vue";
 import { usePrototypeStore } from "../stores/prototype";
+import type { ScheduleBlock } from "../types/domain";
 import {
   dueDateOnly,
   dueTime,
@@ -16,7 +17,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  course: [courseId: string];
+  course: [block: ScheduleBlock];
 }>();
 
 const store = usePrototypeStore();
@@ -159,11 +160,12 @@ function heightForSchedule(start: number, end: number): string {
             v-for="block in scheduleBlocks(dayIndex)"
             :key="block.id"
             class="course-block"
+            aria-haspopup="dialog"
             :style="{
               top: topForHour(block.startHour),
               height: heightForSchedule(block.startHour, block.endHour),
             }"
-            @click="emit('course', block.courseId)"
+            @click="emit('course', block)"
           >
             <strong>{{ store.courseById(block.courseId)?.name }}</strong>
             <span>{{ block.location }}</span>
@@ -189,7 +191,7 @@ function heightForSchedule(start: number, end: number): string {
       <div class="calendar-legend">
         <span><i class="legend-box" />课程</span>
         <span><i class="legend-diamond" />截止时间</span>
-        <small>点课程进入课程资料，点截止事项查看任务详情</small>
+        <small>点课程或截止事项查看详情</small>
       </div>
     </div>
 
@@ -218,7 +220,8 @@ function heightForSchedule(start: number, end: number): string {
           <button
             v-if="item.kind === 'course'"
             class="mobile-agenda__card mobile-agenda__card--course"
-            @click="emit('course', item.block.courseId)"
+            aria-haspopup="dialog"
+            @click="emit('course', item.block)"
           >
             <strong>{{ store.courseById(item.block.courseId)?.name }}</strong>
             <span>
@@ -246,7 +249,7 @@ function heightForSchedule(start: number, end: number): string {
         <div v-if="!selectedDayItems.length" class="empty-state empty-state--compact">
           <span class="empty-state__icon"><AppIcon name="calendar" :size="28" /></span>
           <strong>{{ formatMonthDay(selectedDate) }}没有课程或截止事项</strong>
-          <p>可以添加一条资料，把它转为待办。</p>
+          <p>可以添加一条资料，把它设为待办。</p>
         </div>
       </div>
     </div>

@@ -9,6 +9,7 @@ import {
 
 interface DialogA11yOptions {
   initialFocusSelector?: string;
+  shouldRestoreFocus?: () => boolean;
 }
 
 const focusableSelector = [
@@ -84,7 +85,9 @@ export function useDialogA11y(
         stopListening();
         const target = restoreTarget;
         restoreTarget = null;
-        requestAnimationFrame(() => target?.focus());
+        if (options.shouldRestoreFocus?.() !== false) {
+          requestAnimationFrame(() => target?.focus());
+        }
       }
     },
     { flush: "post" },

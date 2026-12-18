@@ -149,7 +149,7 @@ function openGroup(groupId: string): void {
           v-if="route.name === 'week'"
           class="mobile-add"
           aria-label="管理课程"
-          @click="store.courseDialogOpen = true"
+          @click="store.openCourseDialog()"
         >
           <span>管理课程</span>
         </button>

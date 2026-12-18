@@ -123,12 +123,14 @@ export const usePrototypeStore = defineStore("prototype", () => {
   const calendarDate = ref(demoToday);
   const activeGroupId = ref(groups.value[0]?.id ?? "");
   const detailMaterialId = ref<string | null>(null);
+  let materialToConvertId: string | null = null;
   const detailTaskId = ref<string | null>(null);
   const returnTaskId = ref<string | null>(null);
   const addMaterialOpen = ref(false);
   const addMaterialContext = ref<AddMaterialContext>({});
   const shareMaterialId = ref<string | null>(null);
   const courseDialogOpen = ref(false);
+  const courseDialogCourseId = ref<string | null>(null);
   const groupDialogOpen = ref(false);
   const toasts = ref<ToastItem[]>([]);
 
@@ -166,6 +168,16 @@ export const usePrototypeStore = defineStore("prototype", () => {
     return id ? (courses.value.find((course) => course.id === id) ?? null) : null;
   }
 
+  function openCourseDialog(courseId: string | null = null): void {
+    courseDialogCourseId.value = courseById(courseId)?.id ?? null;
+    courseDialogOpen.value = true;
+  }
+
+  function closeCourseDialog(): void {
+    courseDialogOpen.value = false;
+    courseDialogCourseId.value = null;
+  }
+
   function saveCourse(
     id: string | null,
     fields: CourseFields,
@@ -184,7 +196,7 @@ export const usePrototypeStore = defineStore("prototype", () => {
         courseId,
       })),
     ];
-    courseDialogOpen.value = false;
+    closeCourseDialog();
     showToast(existing ? "课程已更新" : "课程已添加", "success");
   }
 
@@ -216,19 +228,28 @@ export const usePrototypeStore = defineStore("prototype", () => {
     }, 3400);
   }
 
-  function openMaterial(id: string): void {
+  function openMaterial(id: string, options?: { startPersonalTask?: boolean }): void {
+    materialToConvertId = options?.startPersonalTask ? id : null;
     returnTaskId.value = detailTaskId.value;
     detailTaskId.value = null;
     detailMaterialId.value = id;
   }
 
+  function consumePersonalTaskConversion(materialId: string): boolean {
+    if (materialToConvertId !== materialId) return false;
+    materialToConvertId = null;
+    return true;
+  }
+
   function openTask(id: string): void {
+    materialToConvertId = null;
     returnTaskId.value = null;
     detailMaterialId.value = null;
     detailTaskId.value = id;
   }
 
   function closeDetails(): void {
+    materialToConvertId = null;
     returnTaskId.value = null;
     detailMaterialId.value = null;
     detailTaskId.value = null;
@@ -354,7 +375,7 @@ export const usePrototypeStore = defineStore("prototype", () => {
     );
     if (existing) {
       openTask(existing.id);
-      showToast(groupId ? "这条资料已经转为该小组待办" : "这条资料已经转为个人待办");
+      showToast(groupId ? "这条资料已经设为该小组的待办" : "这条资料已经设为个人待办");
       return;
     }
     const task = createTask({
@@ -448,6 +469,9 @@ export const usePrototypeStore = defineStore("prototype", () => {
     shareMaterial,
     addMaterialOpen,
     courseDialogOpen,
+    courseDialogCourseId,
+    openCourseDialog,
+    closeCourseDialog,
     addMaterialContext,
     groupDialogOpen,
     toasts,
@@ -459,6 +483,7 @@ export const usePrototypeStore = defineStore("prototype", () => {
     isTaskOverdue,
     showToast,
     openMaterial,
+    consumePersonalTaskConversion,
     openTask,
     closeDetails,
     openAddMaterial,

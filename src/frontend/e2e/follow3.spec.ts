@@ -14,7 +14,7 @@ test("演示小组任务含进度评论和可下载附件", async ({ page }) => 
   expect((await download).suggestedFilename()).toBe("访谈发现初稿.md");
 });
 
-test("设置封面后刷新可见，组内资料可转为对应小组待办", async ({ page }) => {
+test("设置封面后刷新可见，组内资料可设为小组待办", async ({ page }) => {
   await page.goto("/groups/group-study");
   await expect(page.getByText("来自不同课程的资料仍然保留课程标识。")).toHaveCount(0);
   await page.getByRole("button", { name: "添加并分享" }).click();
@@ -26,7 +26,7 @@ test("设置封面后刷新可见，组内资料可转为对应小组待办", as
     buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=", "base64"),
   });
   await expect(add.getByAltText("所选封面预览")).toBeVisible();
-  await add.getByRole("button", { name: "保存资料" }).click();
+  await add.getByRole("button", { name: "仅保存资料", exact: true }).click();
   const card = page.locator(".material-card").filter({ hasText: "共享学习资料" });
   await expect(card.getByAltText("共享学习资料的封面")).toBeVisible();
   await page.reload();
@@ -34,7 +34,7 @@ test("设置封面后刷新可见，组内资料可转为对应小组待办", as
   await card.click();
   const dialog = page.getByRole("dialog", { name: "详情" });
   await expect(dialog.getByAltText("共享学习资料的封面")).toBeVisible();
-  await dialog.getByRole("button", { name: "转为小组待办" }).click();
+  await dialog.getByRole("button", { name: "设为小组待办" }).click();
   await expect(dialog.getByLabel("目标小组")).toHaveValue("group-study");
   await dialog.getByRole("button", { name: "创建待办" }).click();
   await expect(dialog.getByText("学习搭子", { exact: false }).first()).toBeVisible();

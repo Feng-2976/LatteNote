@@ -15,12 +15,24 @@ test("周历可新建并编辑课程与上课时段", async ({ page }) => {
   await dialog.getByRole("button", { name: "添加课程", exact: true }).click();
   const block = page.locator(".course-block").filter({ hasText: "信息可视化" });
   await expect(block).toContainText("15:30 — 17:15");
-  await page.getByRole("button", { name: "管理课程" }).click();
-  await dialog.getByLabel("新建或编辑").selectOption({ label: "编辑 · 信息可视化" });
-  await dialog.getByLabel("课程名称").fill("信息设计");
-  await dialog.getByRole("button", { name: "保存修改" }).click();
+  await block.click();
+  const courseDetails = page.getByRole("dialog", { name: "信息可视化" });
+  await expect(courseDetails).toHaveClass(/detail-drawer/);
+  await expect(courseDetails).toHaveCSS("right", "0px");
+  await courseDetails.getByRole("button", { name: "编辑课程" }).click();
+  const editor = page.getByRole("dialog", { name: "编辑课程" });
+  await expect(courseDetails).toBeHidden();
+  await expect(editor).toHaveClass(/detail-drawer/);
+  await expect(editor.getByLabel("新建或编辑").locator("option:checked")).toHaveText("编辑 · 信息可视化");
+  await expect(editor.getByLabel("开始时间")).toHaveValue("15:30");
+  await editor.getByLabel("课程名称").fill("信息设计");
+  await editor.getByRole("button", { name: "保存修改" }).click();
+  await expect(block).toHaveCount(0);
   await page.reload();
   await page.locator(".course-block").filter({ hasText: "信息设计" }).click();
+  const details = page.getByRole("dialog", { name: "信息设计" });
+  await expect(details).toContainText("15:30–17:15");
+  await details.getByRole("button", { name: "查看课程资料" }).click();
   await expect(
     page.getByRole("button", { name: "信息设计", exact: true }),
   ).toBeVisible();
@@ -51,7 +63,7 @@ test("新增资料保持弹窗、附件续加、两张卡在宽屏并排", async
     { name: "习题.txt", mimeType: "text/plain", buffer: Buffer.from("课堂习题") },
   ]);
   await expect(dialog.locator(".selected-files li")).toHaveCount(3);
-  await dialog.getByRole("button", { name: "保存资料" }).click();
+  await dialog.getByRole("button", { name: "仅保存资料", exact: true }).click();
   const cards = page.locator(".material-card");
   await expect(cards).toHaveCount(2);
   const [first, second] = await cards.evaluateAll((items) =>

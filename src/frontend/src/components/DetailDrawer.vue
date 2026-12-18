@@ -31,8 +31,8 @@ const closeDetailButton = ref<HTMLButtonElement | null>(null);
 const editorTitle = computed(() =>
   material.value
     ? draft.value?.groupId
-      ? "转为小组待办"
-      : "转为个人待办"
+      ? "设为小组待办"
+      : "设为个人待办"
     : "编辑待办",
 );
 const sharedGroups = computed(() =>
@@ -40,16 +40,19 @@ const sharedGroups = computed(() =>
 );
 const draftGroup = computed(() => store.groupById(draft.value?.groupId ?? null));
 
-watch([material, task], () => {
+watch([material, task], ([currentMaterial]) => {
   draft.value = null;
+  if (currentMaterial && store.consumePersonalTaskConversion(currentMaterial.id)) {
+    startEditing("personal", "");
+  }
 });
 
-function startEditing(target: "personal" | "group" = "personal"): void {
+function startEditing(target: "personal" | "group" = "personal", initialDeadline?: string): void {
   if (material.value && target === "personal") {
     const existing = store.personalTaskForMaterial(material.value.id);
     if (existing) {
       store.openTask(existing.id);
-      store.showToast("这条资料已经转为个人待办");
+      store.showToast("这条资料已经设为个人待办");
       return;
     }
   }
@@ -59,7 +62,9 @@ function startEditing(target: "personal" | "group" = "personal"): void {
     title: item.title,
     description: task.value?.description ?? "",
     courseId: item.courseId,
-    deadline: material.value ? store.demoNow : (task.value?.dueAt?.slice(0, 16) ?? ""),
+    deadline: material.value
+      ? (initialDeadline ?? store.demoNow)
+      : (task.value?.dueAt?.slice(0, 16) ?? ""),
     groupId:
       material.value && target === "group"
         ? (sharedGroups.value.find((group) => group.id === store.activeGroupId)?.id ??
@@ -97,7 +102,7 @@ function saveTask(): void {
 }
 
 const { setDialogElement } = useDialogA11y(isOpen, dismissDetails, {
-  initialFocusSelector: "button[aria-label='关闭详情']",
+  initialFocusSelector: ".task-edit-form input, button[aria-label='关闭详情']",
 });
 
 const typeLabels = {
@@ -294,15 +299,14 @@ const typeLabels = {
 
           <div class="detail-actions">
             <button class="primary-button" @click="startEditing('personal')">
-              转为个人待办
-              <AppIcon name="arrow-right" :size="16" />
+              设为个人待办
             </button>
             <button
               v-if="sharedGroups.length"
               class="primary-button"
               @click="startEditing('group')"
             >
-              转为小组待办
+              设为小组待办
             </button>
             <button class="secondary-button" @click="store.openShare(material.id)">
               <AppIcon name="share" :size="16" />
@@ -313,7 +317,7 @@ const typeLabels = {
       </div>
 
       <template v-else-if="task && !draft">
-        <div class="task-detail-hero">
+        <div class="detail-hero">
           <span class="deadline-label">◇ 截止事项</span>
           <h2>{{ task.title }}</h2>
           <p>{{ taskCourse?.name ?? "待归类" }} · {{ taskGroup?.name ?? "个人" }}</p>
@@ -346,6 +350,23 @@ const typeLabels = {
               </dd>
             </div>
           </dl>
+          <div v-if="sourceMaterial" class="detail-section task-source-section">
+            <h3>来源资料</h3>
+            <button
+              class="source-material"
+              @click="store.openMaterial(sourceMaterial.id)"
+            >
+              <span class="source-material__icon"
+                ><AppIcon name="library" :size="19"
+              /></span>
+              <span>
+                <strong>{{ sourceMaterial.title }}</strong>
+                <small>打开来源资料</small>
+              </span>
+              <AppIcon name="chevron-right" :size="16" />
+            </button>
+          </div>
+          <div v-else-if="task.sourceMaterialId" class="inline-note">来源资料暂时无法找到。</div>
           <div v-if="task.description" class="detail-section">
             <h3>补充说明</h3>
             <p class="detail-copy task-description">{{ task.description }}</p>
@@ -382,23 +403,6 @@ const typeLabels = {
 
           <TaskComments :key="task.id" :task-id="task.id" />
 
-          <div v-if="sourceMaterial" class="detail-section">
-            <h3>来源资料</h3>
-            <button
-              class="source-material"
-              @click="store.openMaterial(sourceMaterial.id)"
-            >
-              <span class="source-material__icon"
-                ><AppIcon name="library" :size="19"
-              /></span>
-              <span>
-                <strong>{{ sourceMaterial.title }}</strong>
-                <small>打开来源资料</small>
-              </span>
-              <AppIcon name="chevron-right" :size="16" />
-            </button>
-          </div>
-          <div v-else-if="task.sourceMaterialId" class="inline-note">来源资料暂时无法找到。</div>
         </div>
       </template>
     </aside>
