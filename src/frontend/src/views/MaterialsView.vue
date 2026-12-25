@@ -127,7 +127,7 @@ function clearFilters(): void {
     <div v-else class="empty-state empty-state--large">
       <span class="empty-state__icon"><AppIcon name="search" :size="30" /></span>
       <h2>没有匹配的资料</h2>
-      <p>保留当前输入不会丢失，换一个关键词或清除筛选即可继续查找。</p>
+      <p>换一个关键词，或清除筛选后重新查找。</p>
       <button class="secondary-button" @click="clearFilters">清除筛选</button>
     </div>
   </section>
