@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import AppIcon from "./AppIcon.vue";
 import { useDialogA11y } from "../composables/useDialogA11y";
@@ -9,6 +9,13 @@ const store = usePrototypeStore();
 const route = useRoute();
 const router = useRouter();
 const mobileMenuOpen = ref(false);
+const menuTriggerButton = ref<HTMLButtonElement | null>(null);
+const sidebarCloseButton = ref<HTMLButtonElement | null>(null);
+watch(mobileMenuOpen, (open) => {
+  void nextTick(() =>
+    (open ? sidebarCloseButton.value : menuTriggerButton.value)?.focus(),
+  );
+});
 const resetConfirmationOpen = ref(false);
 const resetting = ref(false);
 const { setDialogElement } = useDialogA11y(
@@ -73,6 +80,7 @@ function openGroup(groupId: string): void {
           </span>
         </div>
         <button
+          ref="sidebarCloseButton"
           class="icon-button sidebar__close"
           aria-label="关闭菜单"
           @click="mobileMenuOpen = false"
@@ -138,6 +146,7 @@ function openGroup(groupId: string): void {
     <main class="app-main">
       <header class="mobile-topbar">
         <button
+          ref="menuTriggerButton"
           class="icon-button"
           aria-label="打开菜单"
           @click="mobileMenuOpen = true"

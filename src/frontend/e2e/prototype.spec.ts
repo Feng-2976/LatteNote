@@ -190,9 +190,7 @@ test("资料可以新增、调整分享并设为待办", async ({ page }) => {
   ).toBeVisible();
   await detailDrawer.getByRole("button", { name: /设为个人待办/ }).click();
   await expect(detailDrawer.getByLabel("待办标题")).toHaveValue("可用性测试记录");
-  await expect(detailDrawer.getByLabel("截止时间（选填）")).toHaveValue(
-    "2026-11-03T09:41",
-  );
+  await expect(detailDrawer.getByLabel("截止时间（选填）")).toHaveValue("");
   await detailDrawer.getByRole("button", { name: "创建待办" }).click();
   await expect(
     detailDrawer.getByRole("heading", { name: "可用性测试记录" }),

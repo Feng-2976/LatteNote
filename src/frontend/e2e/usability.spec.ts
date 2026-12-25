@@ -125,3 +125,40 @@ test("整条待办打开详情，个人和小组评论可发布、下载、修�
   await expect(entry).toContainText("陈同学");
   await expect(entry.getByRole("button", { name: "大作业.zip" })).toBeVisible();
 });
+
+test("无截止资料转待办时截止时间留空", async ({ page }) => {
+  await page.goto("/materials");
+  await page.getByRole("heading", { name: "原型工具" }).click();
+  const drawer = page.getByRole("dialog", { name: "详情" });
+  await drawer.getByRole("button", { name: "设为个人待办" }).click();
+  await expect(
+    page.getByRole("form", { name: "设为个人待办" }).getByLabel("截止时间（选填）"),
+  ).toHaveValue("");
+  await page.getByRole("button", { name: "关闭待办表单" }).click();
+  await drawer.getByRole("button", { name: "关闭详情" }).click();
+
+  await page.getByRole("heading", { name: "第十一周 · 汇报要求" }).click();
+  await page
+    .getByRole("dialog", { name: "详情" })
+    .getByRole("button", { name: "设为小组待办" })
+    .click();
+  await expect(
+    page.getByRole("form", { name: "设为小组待办" }).getByLabel("截止时间（选填）"),
+  ).toHaveValue("");
+});
+
+test("窄屏关闭态菜单隐藏且焦点随开合移动", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/week");
+  const nav = page.getByRole("navigation", { name: "主要导航" });
+  await expect(nav).toBeHidden();
+  await page.getByRole("button", { name: "打开菜单" }).click();
+  await expect(nav).toBeVisible();
+  await expect(page.locator(".sidebar__close")).toBeFocused();
+  await page
+    .getByRole("navigation", { name: "主要导航" })
+    .getByRole("button", { name: "待办" })
+    .click();
+  await expect(nav).toBeHidden();
+  await expect(page.getByRole("button", { name: "打开菜单" })).toBeFocused();
+});

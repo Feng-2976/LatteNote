@@ -66,7 +66,7 @@ function startEditing(
     description: task.value?.description ?? "",
     courseId: item.courseId,
     deadline: material.value
-      ? (initialDeadline ?? store.demoNow)
+      ? (initialDeadline ?? "")
       : (task.value?.dueAt?.slice(0, 16) ?? ""),
     groupId:
       material.value && target === "group"

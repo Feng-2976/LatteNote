@@ -2591,12 +2591,17 @@ small {
     width: min(310px, 86vw);
     padding-top: 22px;
     transform: translateX(-102%);
-    transition: transform 240ms var(--ease);
+    visibility: hidden;
+    transition:
+      transform 240ms var(--ease),
+      visibility 0s linear 240ms;
     box-shadow: 24px 0 80px rgb(20 20 18 / 16%);
   }
 
   .sidebar--open {
     transform: translateX(0);
+    visibility: visible;
+    transition: transform 240ms var(--ease);
   }
 
   .icon-button.sidebar__close {
