@@ -55,9 +55,9 @@ watch(
 );
 
 const typeOptions: Array<{ value: MaterialType; label: string }> = [
-  { value: "assignment", label: "作业要求" },
   { value: "announcement", label: "课程通知" },
   { value: "study_material", label: "学习资料" },
+  { value: "assignment", label: "作业要求" },
   { value: "past_exam", label: "往年题" },
   { value: "other", label: "其他" },
 ];

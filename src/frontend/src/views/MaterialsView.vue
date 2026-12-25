@@ -23,11 +23,11 @@ watch(
 
 const typeOptions: Array<{ value: MaterialType | null; label: string }> = [
   { value: null, label: "全部类型" },
-  { value: "assignment", label: "作业要求" },
+  { value: "announcement", label: "课程通知" },
   { value: "study_material", label: "学习资料" },
+  { value: "assignment", label: "作业要求" },
   { value: "past_exam", label: "往年题" },
   { value: "other", label: "其他" },
-  { value: "announcement", label: "课程通知" },
 ];
 
 const filteredMaterials = computed(() => {
