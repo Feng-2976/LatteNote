@@ -6,7 +6,8 @@ import type {
   Task,
 } from "../types/domain";
 
-export const prototypeToday = "2026-11-03T09:41:00+08:00";
+export const demoTimestamp = "2026-11-03T09:41:00+08:00";
+export const prototypeWeekStart = "2026-11-02";
 
 export const seedCourses: Course[] = [
   {
@@ -108,7 +109,7 @@ export const seedMaterials: Material[] = [
     preview: {
       kind: "assignment",
       eyebrow: "周汇报",
-      heading: "11",
+      heading: "第 11 周",
       lines: ["8 分钟汇报 + 2 分钟讨论"],
     },
     description:
@@ -118,6 +119,25 @@ export const seedMaterials: Material[] = [
     attachmentNames: ["第十一周汇报要求.pdf"],
     sourceUrl: null,
     shareGroupIds: ["group-hci"],
+  },
+  {
+    id: "material-prototype-tools",
+    title: "原型工具",
+    courseId: "course-hci",
+    weekNumber: null,
+    type: "study_material",
+    preview: {
+      kind: "note",
+      eyebrow: "人机交互 · 课堂截图",
+      heading: "原型工具",
+      lines: ["课堂中记录的原型设计工具。"],
+    },
+    description: "人机交互课堂记录的原型工具板书截图。",
+    tags: ["原型工具", "课堂截图"],
+    createdAt: "2026-10-30T11:20:00+08:00",
+    attachmentNames: ["原型工具-课堂截图.jpg"],
+    sourceUrl: null,
+    shareGroupIds: [],
   },
   {
     id: "material-probability-note",
@@ -221,6 +241,16 @@ export const seedMaterials: Material[] = [
 ];
 
 export const seedTasks: Task[] = [
+  {
+    id: "task-demo-progress",
+    title: "整理访谈发现与设计建议",
+    courseId: "course-hci",
+    groupId: "group-hci",
+    dueAt: "2026-11-05T18:00:00+08:00",
+    status: "in_progress",
+    sourceMaterialId: null,
+    assignee: "林同学",
+  },
   {
     id: "task-requirements",
     title: "完成需求分析初稿",

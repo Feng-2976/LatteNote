@@ -46,9 +46,6 @@ function save(): void {
           <AppIcon name="close" :size="20" />
         </button>
       </header>
-      <p class="dialog-copy">
-        选择后会立即更新所有入口的可见范围。取消全部选择可恢复为仅自己可见。
-      </p>
       <div class="share-list">
         <label v-for="group in store.groups" :key="group.id" class="share-option">
           <input v-model="selectedGroupIds" type="checkbox" :value="group.id" />

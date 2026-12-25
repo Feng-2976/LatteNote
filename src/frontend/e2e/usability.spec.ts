@@ -1,0 +1,127 @@
+import { expect, test } from "@playwright/test";
+
+test("周历可新建并编辑课程与上课时段", async ({ page }) => {
+  await page.goto("/week");
+  await page.getByRole("button", { name: "管理课程" }).click();
+  const dialog = page.getByRole("dialog", { name: "管理课程" });
+  await dialog.getByLabel("课程名称").fill("信息可视化");
+  await expect(dialog.getByLabel("开始时间")).toHaveValue("09:00");
+  await dialog.getByLabel("星期").selectOption({ label: "周二" });
+  await dialog.getByLabel("开始时间").fill("15:30");
+  await dialog.getByLabel("结束时间").fill("14:00");
+  await dialog.getByRole("button", { name: "添加课程", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toContainText("结束时间须晚于开始时间");
+  await dialog.getByLabel("结束时间").fill("17:15");
+  await dialog.getByRole("button", { name: "添加课程", exact: true }).click();
+  const block = page.locator(".course-block").filter({ hasText: "信息可视化" });
+  await expect(block).toContainText("15:30 — 17:15");
+  await block.click();
+  const courseDetails = page.getByRole("dialog", { name: "信息可视化" });
+  await expect(courseDetails).toHaveClass(/detail-drawer/);
+  await expect(courseDetails).toHaveCSS("right", "0px");
+  await courseDetails.getByRole("button", { name: "编辑课程" }).click();
+  const editor = page.getByRole("dialog", { name: "编辑课程" });
+  await expect(courseDetails).toBeHidden();
+  await expect(editor).toHaveClass(/detail-drawer/);
+  await expect(editor.getByLabel("新建或编辑").locator("option:checked")).toHaveText(
+    "编辑 · 信息可视化",
+  );
+  await expect(editor.getByLabel("开始时间")).toHaveValue("15:30");
+  await editor.getByLabel("课程名称").fill("信息设计");
+  await editor.getByRole("button", { name: "保存修改" }).click();
+  await expect(block).toHaveCount(0);
+  await page.reload();
+  await page.locator(".course-block").filter({ hasText: "信息设计" }).click();
+  const details = page.getByRole("dialog", { name: "信息设计" });
+  await expect(details).toContainText("15:30–17:15");
+  await details.getByRole("button", { name: "查看课程资料" }).click();
+  await expect(
+    page.getByRole("button", { name: "信息设计", exact: true }),
+  ).toBeVisible();
+});
+
+test("新增资料保持弹窗、附件续加、两张卡在宽屏并排", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/materials?course=course-probability");
+  await page.getByRole("button", { name: "添加资料" }).click();
+  const dialog = page.getByRole("dialog", { name: "添加课程资料" });
+  await expect(dialog.getByLabel("教学周（选填）")).toHaveValue("");
+  await dialog.getByPlaceholder("例如：第十一周汇报要求").fill("课后题");
+  await page.keyboard.press("Enter");
+  await page.mouse.click(5, 5);
+  await expect(dialog).toBeVisible();
+  const picker = dialog.getByLabel("添加照片或文件");
+  await picker.setInputFiles({
+    name: "板书.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
+      "base64",
+    ),
+  });
+  await expect(dialog.getByRole("img", { name: "板书.png缩略图" })).toBeVisible();
+  await picker.setInputFiles([
+    { name: "笔记.md", mimeType: "text/markdown", buffer: Buffer.from("课堂笔记") },
+    { name: "习题.txt", mimeType: "text/plain", buffer: Buffer.from("课堂习题") },
+  ]);
+  await expect(dialog.locator(".selected-files li")).toHaveCount(3);
+  await dialog.getByRole("button", { name: "仅保存资料", exact: true }).click();
+  const cards = page.locator(".material-card");
+  await expect(cards).toHaveCount(2);
+  const [first, second] = await cards.evaluateAll((items) =>
+    items.map((item) => ({
+      x: (item as HTMLElement).offsetLeft,
+      y: (item as HTMLElement).offsetTop,
+    })),
+  );
+  expect(first.y).toBe(second.y);
+  expect(first.x).toBeLessThan(second.x);
+  await cards.first().click();
+  const details = page.getByRole("dialog", { name: "详情" });
+  await expect(details.locator(".attachment-row")).toHaveCount(3);
+  await expect(details.getByText(/第\s*11\s*周/)).toHaveCount(0);
+});
+
+test("整条待办打开详情，个人和小组评论可发布、下载、修改和撤回", async ({ page }) => {
+  await page.goto("/tasks");
+  const personal = page.locator(".task-row").filter({ hasText: "提交关系代数作业" });
+  await personal.click({ position: { x: 100, y: 2 } });
+  const dialog = page.getByRole("dialog", { name: "详情" });
+  const comments = dialog.getByRole("region", { name: "评论" });
+  await expect(dialog.getByRole("heading", { name: "提交关系代数作业" })).toBeVisible();
+  await comments.getByLabel("添加评论").fill("整理后的结果");
+  await comments.getByLabel("评论附件（可多选）").setInputFiles({
+    name: "任务说明.md",
+    mimeType: "text/markdown",
+    buffer: Buffer.from("# 测试附件"),
+  });
+  await comments.getByRole("button", { name: "发布评论" }).click();
+  const entry = comments.locator(".task-comment");
+  await expect(entry).toContainText("陈同学");
+  await expect(entry.locator(".task-comment__avatar")).toHaveText("陈");
+  await expect(entry).toContainText("整理后的结果");
+  await page.reload();
+  await personal.getByRole("button", { name: /提交关系代数作业/ }).click();
+  const download = page.waitForEvent("download");
+  await entry.getByRole("button", { name: "任务说明.md" }).click();
+  expect((await download).suggestedFilename()).toBe("任务说明.md");
+  await entry.getByRole("button", { name: "编辑评论" }).click();
+  await comments.getByLabel("编辑评论").fill("更新后的结果");
+  await comments.getByRole("button", { name: "保存评论" }).click();
+  await expect(entry).toContainText("更新后的结果");
+  await entry.getByRole("button", { name: "撤回评论" }).click();
+  await entry.getByRole("button", { name: "确认撤回" }).click();
+  await expect(entry).toHaveCount(0);
+
+  await page.goto("/groups/group-hci");
+  await page.getByRole("button", { name: /小组待办/ }).click();
+  await page.getByRole("button", { name: /完成需求分析初稿/ }).click();
+  await comments.getByLabel("评论附件（可多选）").setInputFiles({
+    name: "大作业.zip",
+    mimeType: "application/zip",
+    buffer: Buffer.from("UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA==", "base64"),
+  });
+  await comments.getByRole("button", { name: "发布评论" }).click();
+  await expect(entry).toContainText("陈同学");
+  await expect(entry.getByRole("button", { name: "大作业.zip" })).toBeVisible();
+});

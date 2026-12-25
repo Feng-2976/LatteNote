@@ -9,16 +9,16 @@ import type { MaterialType } from "../types/domain";
 const store = usePrototypeStore();
 const route = useRoute();
 const query = ref("");
-const selectedCourseId = ref<string | null>(
-  typeof route.query.course === "string" ? route.query.course : null,
-);
+const selectedCourseId = ref<string | null>(null);
 const selectedType = ref<MaterialType | null>(null);
 
 watch(
   () => route.query.course,
   (course) => {
-    selectedCourseId.value = typeof course === "string" ? course : null;
+    selectedCourseId.value =
+      typeof course === "string" ? (store.courseById(course)?.id ?? null) : null;
   },
+  { immediate: true },
 );
 
 const typeOptions: Array<{ value: MaterialType | null; label: string }> = [
@@ -26,6 +26,8 @@ const typeOptions: Array<{ value: MaterialType | null; label: string }> = [
   { value: "assignment", label: "作业要求" },
   { value: "study_material", label: "学习资料" },
   { value: "past_exam", label: "往年题" },
+  { value: "other", label: "其他" },
+  { value: "announcement", label: "课程通知" },
 ];
 
 const filteredMaterials = computed(() => {
@@ -63,9 +65,11 @@ function clearFilters(): void {
       <div>
         <p class="eyebrow">个人整理与小组分享</p>
         <h1>课程资料</h1>
-        <p class="page-subtitle">从课堂收集到按课程找回，所有内容都保留来源上下文。</p>
       </div>
-      <button class="primary-button page-header__action" @click="store.openAddMaterial">
+      <button
+        class="primary-button page-header__action"
+        @click="store.openAddMaterial({ courseId: selectedCourseId })"
+      >
         <AppIcon name="plus" :size="17" />
         添加资料
       </button>
@@ -94,13 +98,13 @@ function clearFilters(): void {
           :class="{ 'is-active': selectedCourseId === course.id }"
           @click="selectedCourseId = course.id"
         >
-          {{ course.shortName }}
+          {{ course.shortName || course.name }}
         </button>
       </div>
     </div>
 
     <div class="subtoolbar">
-      <div class="segmented-control">
+      <div class="segmented-control material-type-filters">
         <button
           v-for="option in typeOptions"
           :key="option.label"

@@ -13,12 +13,16 @@ const { setDialogElement } = useDialogA11y(
   { initialFocusSelector: "input" },
 );
 const name = ref("");
+const error = ref("");
+const nameInput = ref<HTMLInputElement | null>(null);
 
 function submit(): void {
   if (!name.value.trim()) {
-    store.showToast("请输入小组名称", "error");
+    error.value = "请输入小组名称";
+    nameInput.value?.focus();
     return;
   }
+  error.value = "";
   store.createGroup(name.value);
   name.value = "";
 }
@@ -58,7 +62,13 @@ function submit(): void {
       <form class="stack-form" @submit.prevent="submit">
         <label class="field">
           <span>小组名称</span>
-          <input v-model="name" autofocus placeholder="例如：课程项目组" />
+          <input
+            ref="nameInput"
+            v-model="name"
+            autofocus
+            placeholder="例如：课程项目组"
+          />
+          <small v-if="error" class="field-error" role="alert">{{ error }}</small>
         </label>
         <div class="modal-card__actions">
           <button

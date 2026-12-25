@@ -15,7 +15,7 @@ export const router = createRouter({
       path: "/week",
       name: "week",
       component: WeekView,
-      meta: { title: "本周" },
+      meta: { title: "周历" },
     },
     {
       path: "/materials",
