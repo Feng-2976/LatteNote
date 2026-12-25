@@ -81,10 +81,16 @@ function save(): void {
   const short = shortName.value.trim();
   const normalize = (value: string) => value.trim().toLocaleLowerCase();
   const proposed = [courseName, short].filter(Boolean).map(normalize);
-  if (store.courses.some((course) =>
-    course.id !== selectedCourse.value &&
-    [course.name, course.shortName].filter(Boolean).some((label) => proposed.includes(normalize(label)))
-  ) || (short && normalize(short) === normalize(courseName))) {
+  if (
+    store.courses.some(
+      (course) =>
+        course.id !== selectedCourse.value &&
+        [course.name, course.shortName]
+          .filter(Boolean)
+          .some((label) => proposed.includes(normalize(label))),
+    ) ||
+    (short && normalize(short) === normalize(courseName))
+  ) {
     error.value = "课程名称或简称已被使用，请修改后重试。";
     return;
   }
@@ -113,7 +119,10 @@ function save(): void {
 </script>
 
 <template>
-  <div v-if="store.courseDialogOpen" :class="openedFromDetails ? 'drawer-layer' : 'modal-layer'">
+  <div
+    v-if="store.courseDialogOpen"
+    :class="openedFromDetails ? 'drawer-layer' : 'modal-layer'"
+  >
     <div
       :class="openedFromDetails ? 'drawer-scrim' : 'modal-scrim'"
       aria-hidden="true"
@@ -127,7 +136,9 @@ function save(): void {
       aria-labelledby="course-dialog-title"
       tabindex="-1"
     >
-      <header :class="openedFromDetails ? 'detail-drawer__header' : 'modal-card__header'">
+      <header
+        :class="openedFromDetails ? 'detail-drawer__header' : 'modal-card__header'"
+      >
         <h2 id="course-dialog-title" :class="{ eyebrow: openedFromDetails }">
           {{ openedFromDetails ? "编辑课程" : "管理课程" }}
         </h2>

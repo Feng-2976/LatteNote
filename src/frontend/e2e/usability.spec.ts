@@ -23,7 +23,9 @@ test("周历可新建并编辑课程与上课时段", async ({ page }) => {
   const editor = page.getByRole("dialog", { name: "编辑课程" });
   await expect(courseDetails).toBeHidden();
   await expect(editor).toHaveClass(/detail-drawer/);
-  await expect(editor.getByLabel("新建或编辑").locator("option:checked")).toHaveText("编辑 · 信息可视化");
+  await expect(editor.getByLabel("新建或编辑").locator("option:checked")).toHaveText(
+    "编辑 · 信息可视化",
+  );
   await expect(editor.getByLabel("开始时间")).toHaveValue("15:30");
   await editor.getByLabel("课程名称").fill("信息设计");
   await editor.getByRole("button", { name: "保存修改" }).click();

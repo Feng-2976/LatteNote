@@ -129,7 +129,9 @@ function close(): void {
   store.closeAddMaterial();
 }
 
-async function submit(action: "material" | "personal-task" = "material"): Promise<void> {
+async function submit(
+  action: "material" | "personal-task" = "material",
+): Promise<void> {
   if (saving.value) return;
   if (!form.value?.reportValidity()) return;
   if (!title.value.trim()) {
@@ -323,7 +325,14 @@ async function submit(action: "material" | "personal-task" = "material"): Promis
           可见范围：{{ visibleTo.length ? visibleTo.join("、") : "仅自己" }}
         </p>
         <div class="modal-card__actions add-material-actions">
-          <button type="button" class="secondary-button" :disabled="saving" @click="close">取消</button>
+          <button
+            type="button"
+            class="secondary-button"
+            :disabled="saving"
+            @click="close"
+          >
+            取消
+          </button>
           <button
             type="button"
             class="secondary-button"
@@ -332,7 +341,12 @@ async function submit(action: "material" | "personal-task" = "material"): Promis
           >
             {{ savingAction === "personal-task" ? "正在保存…" : "保存资料并设为待办" }}
           </button>
-          <button type="button" class="primary-button" :disabled="saving" @click="submit()">
+          <button
+            type="button"
+            class="primary-button"
+            :disabled="saving"
+            @click="submit()"
+          >
             {{ savingAction === "material" ? "正在保存…" : "仅保存资料" }}
           </button>
         </div>

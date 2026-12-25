@@ -23,7 +23,10 @@ test("设置封面后刷新可见，组内资料可设为小组待办", async ({
   await add.getByLabel("封面图（选填）").setInputFiles({
     name: "cover.png",
     mimeType: "image/png",
-    buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=", "base64"),
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
+      "base64",
+    ),
   });
   await expect(add.getByAltText("所选封面预览")).toBeVisible();
   await add.getByRole("button", { name: "仅保存资料", exact: true }).click();
@@ -41,5 +44,7 @@ test("设置封面后刷新可见，组内资料可设为小组待办", async ({
   await expect(dialog.getByRole("button", { name: /打开来源资料/ })).toBeVisible();
   await dialog.getByRole("button", { name: "关闭详情" }).click();
   await page.getByRole("button", { name: /小组待办/ }).click();
-  await expect(page.locator(".task-row").filter({ hasText: "共享学习资料" })).toBeVisible();
+  await expect(
+    page.locator(".task-row").filter({ hasText: "共享学习资料" }),
+  ).toBeVisible();
 });

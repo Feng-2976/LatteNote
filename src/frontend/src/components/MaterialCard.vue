@@ -13,7 +13,9 @@ const props = defineProps<{
 
 const store = usePrototypeStore();
 const cardElement = ref<HTMLElement | null>(null);
-const { cover, isLoading: coverLoading } = useMaterialCover(computed(() => props.material));
+const { cover, isLoading: coverLoading } = useMaterialCover(
+  computed(() => props.material),
+);
 const course = computed(() => store.courseById(props.material.courseId));
 const groupNames = computed(() =>
   props.material.shareGroupIds
@@ -37,9 +39,12 @@ function updateGridSpan(): void {
   const grid = card.parentElement;
   if (!grid?.classList.contains("material-grid")) return;
   const styles = getComputedStyle(grid);
-  const rowSize = Number.parseFloat(styles.getPropertyValue("--material-row-size")) || 8;
+  const rowSize =
+    Number.parseFloat(styles.getPropertyValue("--material-row-size")) || 8;
   const rowGap = Number.parseFloat(styles.rowGap) || 0;
-  const span = Math.ceil((card.getBoundingClientRect().height + rowGap) / (rowSize + rowGap));
+  const span = Math.ceil(
+    (card.getBoundingClientRect().height + rowGap) / (rowSize + rowGap),
+  );
   card.style.setProperty("--material-row-span", String(span));
 }
 
@@ -63,11 +68,20 @@ onBeforeUnmount(() => resizeObserver?.disconnect());
     @click="store.openMaterial(material.id)"
     @keydown.enter="store.openMaterial(material.id)"
   >
-    <div v-if="coverLoading" class="material-cover-loading" role="status" aria-live="polite">
+    <div
+      v-if="coverLoading"
+      class="material-cover-loading"
+      role="status"
+      aria-live="polite"
+    >
       <span class="material-loading-spinner" aria-hidden="true"></span>
       <span>加载中</span>
     </div>
-    <div v-else-if="cover" class="material-cover" :class="`material-cover--${cover.kind}`">
+    <div
+      v-else-if="cover"
+      class="material-cover"
+      :class="`material-cover--${cover.kind}`"
+    >
       <img :src="cover.src" :alt="cover.alt" />
     </div>
     <div

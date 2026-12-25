@@ -65,7 +65,10 @@ interface NewTaskInput {
   description?: string;
 }
 
-type TaskDetailsInput = Pick<NewTaskInput, "title" | "courseId" | "dueAt" | "assignee" | "description">;
+type TaskDetailsInput = Pick<
+  NewTaskInput,
+  "title" | "courseId" | "dueAt" | "assignee" | "description"
+>;
 
 interface ToastItem {
   id: string;
@@ -105,9 +108,12 @@ export const usePrototypeStore = defineStore("prototype", () => {
   const groups = ref<StudyGroup[]>(saved?.groups ?? cloneSeed(seedGroups));
   const schedule = ref<ScheduleBlock[]>(saved?.schedule ?? cloneSeed(seedSchedule));
   const savedMaterials = saved?.materials ?? cloneSeed(seedMaterials);
-  const prototypeTools = seedMaterials.find((material) => material.id === "material-prototype-tools");
+  const prototypeTools = seedMaterials.find(
+    (material) => material.id === "material-prototype-tools",
+  );
   const materials = ref<Material[]>(
-    prototypeTools && !savedMaterials.some((material) => material.id === prototypeTools.id)
+    prototypeTools &&
+      !savedMaterials.some((material) => material.id === prototypeTools.id)
       ? [...savedMaterials, cloneSeed(prototypeTools)]
       : savedMaterials,
   );

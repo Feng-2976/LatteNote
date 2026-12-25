@@ -35,5 +35,10 @@ test("恢复完成的任务会保留原先的进度", async ({ page }) => {
   await page.getByRole("button", { name: /^小组待办/ }).click();
   await row.getByRole("button", { name: "恢复为未完成" }).click();
   await row.locator(".task-row__open").click();
-  await expect(page.getByRole("dialog", { name: "详情" }).getByText("进行中", { exact: true }).first()).toBeVisible();
+  await expect(
+    page
+      .getByRole("dialog", { name: "详情" })
+      .getByText("进行中", { exact: true })
+      .first(),
+  ).toBeVisible();
 });

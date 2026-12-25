@@ -63,7 +63,9 @@ function createGroupTask(): void {
     description: taskDescription.value,
     courseId: taskCourseId.value,
     groupId: group.value.id,
-    dueAt: taskDueDate.value ? `${taskDueDate.value}T${taskDueTime.value}:00+08:00` : null,
+    dueAt: taskDueDate.value
+      ? `${taskDueDate.value}T${taskDueTime.value}:00+08:00`
+      : null,
     assignee: taskAssignee.value,
   });
   taskTitle.value = "";
@@ -159,8 +161,15 @@ function createGroupTask(): void {
       >
         <label>
           <span>待办标题</span>
-          <input ref="taskTitleInput" v-model="taskTitle" autofocus placeholder="例如：完成可用性测试脚本" />
-          <small v-if="taskError" class="field-error" role="alert">{{ taskError }}</small>
+          <input
+            ref="taskTitleInput"
+            v-model="taskTitle"
+            autofocus
+            placeholder="例如：完成可用性测试脚本"
+          />
+          <small v-if="taskError" class="field-error" role="alert">{{
+            taskError
+          }}</small>
         </label>
         <label>
           <span>负责人</span>
@@ -185,7 +194,9 @@ function createGroupTask(): void {
             <input v-model="taskDueDate" type="date" />
             <input v-model="taskDueTime" type="time" />
           </div>
-          <small v-if="deadlineError" class="field-error" role="alert">{{ deadlineError }}</small>
+          <small v-if="deadlineError" class="field-error" role="alert">{{
+            deadlineError
+          }}</small>
         </label>
         <label class="task-description-field">
           <span>补充说明（选填）</span>

@@ -7,7 +7,13 @@ import { useDialogA11y } from "../composables/useDialogA11y";
 import { prototypeWeekStart } from "../data/mockData";
 import type { ScheduleBlock } from "../types/domain";
 import { usePrototypeStore } from "../stores/prototype";
-import { addDays, dueDateOnly, formatDateRange, formatMonthDay, weekDates } from "../utils/date";
+import {
+  addDays,
+  dueDateOnly,
+  formatDateRange,
+  formatMonthDay,
+  weekDates,
+} from "../utils/date";
 import { formatScheduleTime, weekDayNames } from "../utils/schedule";
 
 const store = usePrototypeStore();
@@ -120,7 +126,11 @@ function openCourseMaterials(courseId: string): void {
         >
           <header class="detail-drawer__header">
             <span class="eyebrow">课程详情</span>
-            <button class="icon-button" aria-label="关闭课程详情" @click="closeCourseDetails">
+            <button
+              class="icon-button"
+              aria-label="关闭课程详情"
+              @click="closeCourseDetails"
+            >
               <AppIcon name="close" :size="20" />
             </button>
           </header>
@@ -140,19 +150,26 @@ function openCourseMaterials(courseId: string): void {
               <div>
                 <dt>上课时间</dt>
                 <dd>
-                  {{ formatScheduleTime(courseBlock.startHour) }}–{{ formatScheduleTime(courseBlock.endHour) }}
+                  {{ formatScheduleTime(courseBlock.startHour) }}–{{
+                    formatScheduleTime(courseBlock.endHour)
+                  }}
                 </dd>
               </div>
               <div>
                 <dt>教室</dt>
-                <dd>{{ courseBlock.location || selectedCourse.location || "未设置" }}</dd>
+                <dd>
+                  {{ courseBlock.location || selectedCourse.location || "未设置" }}
+                </dd>
               </div>
             </dl>
             <div class="detail-actions">
               <button class="secondary-button" @click="editCourse(selectedCourse.id)">
                 编辑课程
               </button>
-              <button class="primary-button" @click="openCourseMaterials(selectedCourse.id)">
+              <button
+                class="primary-button"
+                @click="openCourseMaterials(selectedCourse.id)"
+              >
                 查看课程资料
                 <AppIcon name="arrow-right" :size="16" />
               </button>

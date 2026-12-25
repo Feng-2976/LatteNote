@@ -62,7 +62,12 @@ function submit(): void {
       <form class="stack-form" @submit.prevent="submit">
         <label class="field">
           <span>小组名称</span>
-          <input ref="nameInput" v-model="name" autofocus placeholder="例如：课程项目组" />
+          <input
+            ref="nameInput"
+            v-model="name"
+            autofocus
+            placeholder="例如：课程项目组"
+          />
           <small v-if="error" class="field-error" role="alert">{{ error }}</small>
         </label>
         <div class="modal-card__actions">

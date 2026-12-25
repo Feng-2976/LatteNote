@@ -47,7 +47,10 @@ watch([material, task], ([currentMaterial]) => {
   }
 });
 
-function startEditing(target: "personal" | "group" = "personal", initialDeadline?: string): void {
+function startEditing(
+  target: "personal" | "group" = "personal",
+  initialDeadline?: string,
+): void {
   if (material.value && target === "personal") {
     const existing = store.personalTaskForMaterial(material.value.id);
     if (existing) {
@@ -127,7 +130,11 @@ const typeLabels = {
       tabindex="-1"
     >
       <header class="detail-drawer__header">
-        <button v-if="material && store.returnTaskId && !draft" class="secondary-button" @click="store.openTask(store.returnTaskId)">
+        <button
+          v-if="material && store.returnTaskId && !draft"
+          class="secondary-button"
+          @click="store.openTask(store.returnTaskId)"
+        >
           返回待办
         </button>
         <span v-else class="eyebrow">{{ material ? "资料详情" : "任务详情" }}</span>
@@ -149,7 +156,15 @@ const typeLabels = {
       >
         <div class="task-editor-heading">
           <h2 id="task-editor-title">{{ editorTitle }}</h2>
-          <button v-if="material" type="button" class="icon-button" aria-label="关闭待办表单" @click="finishEditing">×</button>
+          <button
+            v-if="material"
+            type="button"
+            class="icon-button"
+            aria-label="关闭待办表单"
+            @click="finishEditing"
+          >
+            ×
+          </button>
         </div>
         <details v-if="material" class="mobile-source-summary">
           <summary>来源资料 · {{ material.title }}</summary>
@@ -366,7 +381,9 @@ const typeLabels = {
               <AppIcon name="chevron-right" :size="16" />
             </button>
           </div>
-          <div v-else-if="task.sourceMaterialId" class="inline-note">来源资料暂时无法找到。</div>
+          <div v-else-if="task.sourceMaterialId" class="inline-note">
+            来源资料暂时无法找到。
+          </div>
           <div v-if="task.description" class="detail-section">
             <h3>补充说明</h3>
             <p class="detail-copy task-description">{{ task.description }}</p>
@@ -402,7 +419,6 @@ const typeLabels = {
           </div>
 
           <TaskComments :key="task.id" :task-id="task.id" />
-
         </div>
       </template>
     </aside>

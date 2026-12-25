@@ -161,7 +161,12 @@ function createQuickTask(): void {
     <form v-if="showComposer" class="quick-task-form" @submit.prevent="createQuickTask">
       <label>
         <span>待办标题</span>
-        <input ref="titleInput" v-model="taskTitle" autofocus placeholder="下一步要做什么？" />
+        <input
+          ref="titleInput"
+          v-model="taskTitle"
+          autofocus
+          placeholder="下一步要做什么？"
+        />
         <small v-if="taskError" class="field-error" role="alert">{{ taskError }}</small>
       </label>
       <label>
@@ -179,7 +184,9 @@ function createQuickTask(): void {
           <input v-model="taskDueDate" type="date" />
           <input v-model="taskDueTime" type="time" />
         </div>
-        <small v-if="deadlineError" class="field-error" role="alert">{{ deadlineError }}</small>
+        <small v-if="deadlineError" class="field-error" role="alert">{{
+          deadlineError
+        }}</small>
       </label>
       <label class="task-description-field">
         <span>补充说明（选填）</span>
