@@ -20,6 +20,7 @@ test("设置封面后刷新可见，组内资料可设为小组待办", async ({
   await page.getByRole("button", { name: "添加并分享" }).click();
   const add = page.getByRole("dialog", { name: "添加课程资料" });
   await add.getByPlaceholder("例如：第十一周汇报要求").fill("共享学习资料");
+  await add.getByRole("button", { name: /更多选项/ }).click();
   await add.getByLabel("封面图（选填）").setInputFiles({
     name: "cover.png",
     mimeType: "image/png",

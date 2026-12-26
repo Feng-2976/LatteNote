@@ -147,6 +147,7 @@ test("资料可以新增、调整分享并设为待办", async ({ page }) => {
   await addDialog
     .getByPlaceholder("补充课堂上下文、作业要求或阅读摘记")
     .fill("记录五位同学的任务完成路径与主要误操作。");
+  await addDialog.getByRole("button", { name: "调整", exact: true }).click();
   await addDialog.locator(".check-row").filter({ hasText: "交互设计小组" }).click();
   await addDialog.getByRole("button", { name: "仅保存资料", exact: true }).click();
 
@@ -284,6 +285,7 @@ test("保存资料并设为待办时，保留原始通知并能从待办详情�
   await convert.click();
   await expect(add.getByText("请填写资料标题")).toBeVisible();
   await add.getByPlaceholder("例如：第十一周汇报要求").fill(noticeTitle);
+  await add.getByRole("button", { name: /更多选项/ }).click();
   await add.getByRole("button", { name: "课程通知", exact: true }).click();
   await add.getByRole("textbox", { name: "说明" }).fill("提交 SQL 脚本及简要说明。");
   await convert.click();

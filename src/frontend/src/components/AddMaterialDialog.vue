@@ -51,16 +51,55 @@ watch(
     courseId.value = store.courseById(defaultCourse ?? null)?.id ?? null;
     const group = store.groupById(defaultGroup ?? null);
     shareGroupIds.value = group ? [group.id] : [];
+    moreOptionsOpen.value = false;
+    sharePickerOpen.value = Boolean(group);
   },
 );
 
 const typeOptions: Array<{ value: MaterialType; label: string }> = [
-  { value: "announcement", label: "课程通知" },
   { value: "study_material", label: "学习资料" },
+  { value: "announcement", label: "课程通知" },
   { value: "assignment", label: "作业要求" },
   { value: "past_exam", label: "往年题" },
   { value: "other", label: "其他" },
 ];
+
+const moreOptionsOpen = ref(false);
+const sharePickerOpen = ref(false);
+const moreOptionsButton = ref<HTMLButtonElement | null>(null);
+const sharePickerButton = ref<HTMLButtonElement | null>(null);
+const moreOptionsRegion = ref<HTMLElement | null>(null);
+const sharePickerRegion = ref<HTMLElement | null>(null);
+const typeLabel = computed(
+  () => typeOptions.find((option) => option.value === type.value)?.label ?? "",
+);
+const optionalFilledCount = computed(
+  () =>
+    [
+      weekNumber.value !== "",
+      coverFile.value !== null,
+      tags.value.trim() !== "",
+    ].filter(Boolean).length,
+);
+
+function returnFocusTo(
+  region: HTMLElement | null,
+  trigger: HTMLButtonElement | null,
+): void {
+  if (region && trigger && region.contains(document.activeElement)) trigger.focus();
+}
+
+function toggleMoreOptions(): void {
+  if (moreOptionsOpen.value)
+    returnFocusTo(moreOptionsRegion.value, moreOptionsButton.value);
+  moreOptionsOpen.value = !moreOptionsOpen.value;
+}
+
+function toggleSharePicker(): void {
+  if (sharePickerOpen.value)
+    returnFocusTo(sharePickerRegion.value, sharePickerButton.value);
+  sharePickerOpen.value = !sharePickerOpen.value;
+}
 
 function onFiles(event: Event): void {
   const input = event.target as HTMLInputElement;
@@ -126,6 +165,8 @@ function close(): void {
   clearAttachments();
   clearCover();
   error.value = "";
+  moreOptionsOpen.value = false;
+  sharePickerOpen.value = false;
   store.closeAddMaterial();
 }
 
@@ -207,103 +248,144 @@ async function submit(
           <small v-if="error" class="field-error">{{ error }}</small>
         </label>
 
-        <div class="field-grid">
-          <label class="field">
-            <span>课程</span>
-            <select v-model="courseId">
-              <option :value="null">未归课程</option>
-              <option
-                v-for="course in store.courses"
-                :key="course.id"
-                :value="course.id"
+        <fieldset class="content-field">
+          <legend>内容 <small>文字、链接、附件至少提供一种</small></legend>
+          <label class="upload-zone">
+            <input type="file" multiple aria-label="添加照片或文件" @change="onFiles" />
+            <span class="upload-zone__icon"><AppIcon name="photo" :size="24" /></span>
+            <strong>添加照片或文件</strong>
+            <small>可多选，也可以分批添加。保存后保留文件名。</small>
+          </label>
+          <ul v-if="attachments.length" class="selected-files">
+            <li v-for="(attachment, index) in attachments" :key="attachment.key">
+              <img
+                v-if="attachment.previewUrl"
+                :src="attachment.previewUrl"
+                :alt="`${attachment.name}缩略图`"
+                @error="releasePreview(attachment)"
+              />
+              <AppIcon v-else name="file" :size="20" />
+              <span>{{ attachment.name }}</span>
+              <button
+                type="button"
+                class="icon-button"
+                :aria-label="`移除 ${attachment.name}`"
+                @click="removeAttachment(index)"
               >
-                {{ course.name }}
-              </option>
-            </select>
+                <AppIcon name="close" :size="16" />
+              </button>
+            </li>
+          </ul>
+          <label class="field">
+            <span>来源链接</span>
+            <div class="input-with-icon">
+              <AppIcon name="link" :size="17" />
+              <input v-model="sourceUrl" type="url" placeholder="https://..." />
+            </div>
           </label>
           <label class="field">
-            <span>教学周（选填）</span>
-            <input v-model.number="weekNumber" type="number" min="1" max="20" />
+            <span>说明</span>
+            <textarea
+              v-model="description"
+              rows="2"
+              placeholder="补充课堂上下文、作业要求或阅读摘记"
+            />
           </label>
-        </div>
-
-        <fieldset class="segmented-field">
-          <legend>资料类型</legend>
-          <div class="segmented-control segmented-control--wrap">
-            <button
-              v-for="option in typeOptions"
-              :key="option.value"
-              type="button"
-              :class="{ 'is-active': type === option.value }"
-              @click="type = option.value"
-            >
-              {{ option.label }}
-            </button>
-          </div>
         </fieldset>
 
         <label class="field">
-          <span>说明</span>
-          <textarea
-            v-model="description"
-            rows="3"
-            placeholder="补充课堂上下文、作业要求或阅读摘记"
-          />
+          <span>课程</span>
+          <select v-model="courseId">
+            <option :value="null">未归课程</option>
+            <option v-for="course in store.courses" :key="course.id" :value="course.id">
+              {{ course.name }}
+            </option>
+          </select>
         </label>
 
-        <label class="upload-zone">
-          <input type="file" multiple aria-label="添加照片或文件" @change="onFiles" />
-          <span class="upload-zone__icon"><AppIcon name="photo" :size="24" /></span>
-          <strong>添加照片或文件</strong>
-          <small>可多选，也可以分批添加。保存后保留文件名。</small>
-        </label>
-        <ul v-if="attachments.length" class="selected-files">
-          <li v-for="(attachment, index) in attachments" :key="attachment.key">
-            <img
-              v-if="attachment.previewUrl"
-              :src="attachment.previewUrl"
-              :alt="`${attachment.name}缩略图`"
-              @error="releasePreview(attachment)"
-            />
-            <AppIcon v-else name="file" :size="20" />
-            <span>{{ attachment.name }}</span>
-            <button
-              type="button"
-              class="icon-button"
-              :aria-label="`移除 ${attachment.name}`"
-              @click="removeAttachment(index)"
-            >
-              <AppIcon name="close" :size="16" />
-            </button>
-          </li>
-        </ul>
-
-        <label class="field">
-          <span>封面图（选填）</span>
-          <input type="file" accept="image/*" @change="chooseCover" />
-        </label>
-        <div v-if="coverPreview" class="cover-selection">
-          <img :src="coverPreview" alt="所选封面预览" />
-          <button type="button" class="secondary-button" @click="clearCover">
-            移除封面
+        <div class="disclosure">
+          <button
+            ref="moreOptionsButton"
+            type="button"
+            class="disclosure__toggle"
+            :aria-expanded="moreOptionsOpen"
+            aria-controls="more-options-region"
+            @click="toggleMoreOptions"
+          >
+            <span class="disclosure__chevron" :class="{ 'is-open': moreOptionsOpen }">
+              <AppIcon name="chevron-right" :size="16" />
+            </span>
+            <span>更多选项（选填）</span>
+            <small class="disclosure__hint">
+              类型：{{ typeLabel }}
+              <template v-if="optionalFilledCount">
+                · 已填 {{ optionalFilledCount }} 项</template
+              >
+            </small>
           </button>
+          <div
+            v-show="moreOptionsOpen"
+            id="more-options-region"
+            ref="moreOptionsRegion"
+            class="disclosure__region"
+          >
+            <fieldset class="segmented-field">
+              <legend>资料类型</legend>
+              <div class="segmented-control segmented-control--wrap">
+                <button
+                  v-for="option in typeOptions"
+                  :key="option.value"
+                  type="button"
+                  :class="{ 'is-active': type === option.value }"
+                  @click="type = option.value"
+                >
+                  {{ option.label }}
+                </button>
+              </div>
+            </fieldset>
+            <label class="field">
+              <span>教学周（选填）</span>
+              <input v-model.number="weekNumber" type="number" min="1" max="20" />
+            </label>
+            <label class="field">
+              <span>封面图（选填）</span>
+              <input type="file" accept="image/*" @change="chooseCover" />
+            </label>
+            <div v-if="coverPreview" class="cover-selection">
+              <img :src="coverPreview" alt="所选封面预览" />
+              <button type="button" class="secondary-button" @click="clearCover">
+                移除封面
+              </button>
+            </div>
+            <label class="field">
+              <span>标签</span>
+              <input v-model="tags" placeholder="汇报，需求分析（用逗号分隔）" />
+            </label>
+          </div>
         </div>
 
-        <label class="field">
-          <span>来源链接</span>
-          <div class="input-with-icon">
-            <AppIcon name="link" :size="17" />
-            <input v-model="sourceUrl" type="url" placeholder="https://..." />
-          </div>
-        </label>
-
-        <label class="field">
-          <span>标签</span>
-          <input v-model="tags" placeholder="汇报，需求分析（用逗号分隔）" />
-        </label>
-
-        <fieldset class="share-field">
-          <legend>保存后可见范围</legend>
+        <div class="share-summary">
+          <p class="save-audience" aria-live="polite">
+            可见范围：{{ visibleTo.length ? visibleTo.join("、") : "仅自己" }}
+          </p>
+          <button
+            ref="sharePickerButton"
+            type="button"
+            class="secondary-button share-summary__adjust"
+            :aria-expanded="sharePickerOpen"
+            aria-controls="share-picker-region"
+            @click="toggleSharePicker"
+          >
+            调整
+          </button>
+        </div>
+        <fieldset
+          v-show="sharePickerOpen"
+          id="share-picker-region"
+          ref="sharePickerRegion"
+          class="share-field"
+        >
+          <legend>选择可见小组（可多选）</legend>
           <label class="check-row">
             <input
               type="checkbox"
@@ -320,10 +402,6 @@ async function submit(
             </span>
           </label>
         </fieldset>
-
-        <p class="save-audience" aria-live="polite">
-          可见范围：{{ visibleTo.length ? visibleTo.join("、") : "仅自己" }}
-        </p>
         <div class="modal-card__actions add-material-actions">
           <button
             type="button"

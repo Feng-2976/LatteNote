@@ -162,3 +162,29 @@ test("窄屏关闭态菜单隐藏且焦点随开合移动", async ({ page }) => 
   await expect(nav).toBeHidden();
   await expect(page.getByRole("button", { name: "打开菜单" })).toBeFocused();
 });
+
+test("新增资料选填折叠保留已填值且可见范围摘要实时", async ({ page }) => {
+  await page.goto("/materials");
+  await page.getByRole("button", { name: "添加资料" }).click();
+  const dialog = page.getByRole("dialog", { name: "添加课程资料" });
+  const toggle = dialog.getByRole("button", { name: /更多选项/ });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(dialog.getByLabel("教学周（选填）")).toBeHidden();
+  await toggle.click();
+  await dialog.getByLabel("教学周（选填）").fill("11");
+  await dialog.getByLabel("标签").fill("汇报");
+  await toggle.click();
+  await expect(toggle).toContainText("已填 2 项");
+  await expect(dialog.getByLabel("教学周（选填）")).toBeHidden();
+  await toggle.click();
+  await expect(dialog.getByLabel("教学周（选填）")).toHaveValue("11");
+  await expect(dialog.getByLabel("标签")).toHaveValue("汇报");
+  await expect(dialog.getByText("可见范围：仅自己")).toBeVisible();
+  const adjust = dialog.getByRole("button", { name: "调整", exact: true });
+  await adjust.click();
+  await dialog.locator(".check-row").filter({ hasText: "交互设计小组" }).click();
+  await expect(dialog.getByText("可见范围：交互设计小组")).toBeVisible();
+  await adjust.click();
+  await expect(dialog.locator(".check-row").first()).toBeHidden();
+  await expect(dialog.getByText("可见范围：交互设计小组")).toBeVisible();
+});
