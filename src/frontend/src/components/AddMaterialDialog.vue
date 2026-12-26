@@ -5,7 +5,11 @@ import { usePrototypeStore } from "../stores/prototype";
 import type { MaterialType } from "../types/domain";
 import { UNASSIGNED_COURSE_LABEL } from "../types/domain";
 import { useDialogA11y } from "../composables/useDialogA11y";
-import { saveMaterialCover } from "../data/materialCoverStorage";
+import {
+  deleteMaterialCover,
+  loadMaterialCover,
+  saveMaterialCover,
+} from "../data/materialCoverStorage";
 
 interface DraftAttachment {
   key: number;
@@ -44,6 +48,13 @@ watch(
 );
 const coverFile = ref<File | null>(null);
 const coverPreview = ref("");
+const existingCoverUrl = ref("");
+const coverRemoved = ref(false);
+const editingMaterial = computed(() => store.materialById(store.editMaterialId));
+const displayedCover = computed(
+  () => coverPreview.value || (coverRemoved.value ? "" : existingCoverUrl.value),
+);
+const coverAlt = computed(() => (coverPreview.value ? "所选封面预览" : "当前封面"));
 const savingAction = ref<"material" | "personal-task" | null>(null);
 const saving = computed(() => savingAction.value !== null);
 const visibleTo = computed(() =>
@@ -56,6 +67,32 @@ watch(
   () => store.addMaterialOpen,
   (open) => {
     if (!open) return;
+    const editing = editingMaterial.value;
+    if (editing) {
+      title.value = editing.title;
+      courseId.value = editing.courseId;
+      type.value = editing.type;
+      description.value = editing.description;
+      sourceUrl.value = editing.sourceUrl ?? "";
+      tags.value = editing.tags.join("，");
+      shareGroupIds.value = [...editing.shareGroupIds];
+      attachments.value = editing.attachmentNames.map((name) => ({
+        key: nextAttachmentKey++,
+        name,
+        previewUrl: null,
+      }));
+      coverRemoved.value = false;
+      moreOptionsOpen.value = false;
+      sharePickerOpen.value = false;
+      void loadMaterialCover(editing.id)
+        .then((file) => {
+          if (!file || store.editMaterialId !== editing.id) return;
+          if (existingCoverUrl.value) URL.revokeObjectURL(existingCoverUrl.value);
+          existingCoverUrl.value = URL.createObjectURL(file);
+        })
+        .catch(() => undefined);
+      return;
+    }
     const { courseId: defaultCourse, groupId: defaultGroup } = store.addMaterialContext;
     courseId.value = store.courseById(defaultCourse ?? null)?.id ?? null;
     const group = store.groupById(defaultGroup ?? null);
@@ -80,7 +117,12 @@ const sharePickerButton = ref<HTMLButtonElement | null>(null);
 const moreOptionsRegion = ref<HTMLElement | null>(null);
 const sharePickerRegion = ref<HTMLElement | null>(null);
 const optionalFilledCount = computed(
-  () => [coverFile.value !== null, tags.value.trim() !== ""].filter(Boolean).length,
+  () =>
+    [
+      coverFile.value !== null ||
+        (existingCoverUrl.value !== "" && !coverRemoved.value),
+      tags.value.trim() !== "",
+    ].filter(Boolean).length,
 );
 
 function returnFocusTo(
@@ -147,11 +189,19 @@ function clearCover(): void {
   if (coverPreview.value) URL.revokeObjectURL(coverPreview.value);
   coverFile.value = null;
   coverPreview.value = "";
+  if (editingMaterial.value) coverRemoved.value = true;
+}
+
+function releaseExistingCover(): void {
+  if (existingCoverUrl.value) URL.revokeObjectURL(existingCoverUrl.value);
+  existingCoverUrl.value = "";
+  coverRemoved.value = false;
 }
 
 onBeforeUnmount(() => {
   clearAttachments();
   clearCover();
+  releaseExistingCover();
 });
 
 function close(): void {
@@ -164,6 +214,7 @@ function close(): void {
   shareGroupIds.value = [];
   clearAttachments();
   clearCover();
+  releaseExistingCover();
   error.value = "";
   contentError.value = "";
   moreOptionsOpen.value = false;
@@ -187,6 +238,34 @@ async function submit(
   ) {
     contentError.value = "请至少提供说明、链接或附件中的一项";
     contentHead.value?.scrollIntoView({ block: "center" });
+    return;
+  }
+  const editing = editingMaterial.value;
+  if (editing) {
+    savingAction.value = "material";
+    try {
+      if (coverFile.value) await saveMaterialCover(editing.id, coverFile.value);
+      else if (coverRemoved.value) await deleteMaterialCover(editing.id);
+    } catch {
+      error.value = "封面保存失败，请检查浏览器存储空间后重试。";
+      savingAction.value = null;
+      return;
+    }
+    store.updateMaterial(editing.id, {
+      title: title.value,
+      courseId: courseId.value,
+      type: type.value,
+      description: description.value,
+      sourceUrl: sourceUrl.value.trim() || null,
+      tags: tags.value
+        .split(/[,，]/)
+        .map((tag) => tag.trim())
+        .filter(Boolean),
+      attachmentNames: attachments.value.map((attachment) => attachment.name),
+      shareGroupIds: shareGroupIds.value,
+    });
+    savingAction.value = null;
+    close();
     return;
   }
   const id = `material-${crypto.randomUUID()}`;
@@ -241,7 +320,9 @@ async function submit(
     >
       <header class="modal-card__header">
         <div>
-          <h2 id="add-material-title">添加课程资料</h2>
+          <h2 id="add-material-title">
+            {{ editingMaterial ? "编辑资料" : "添加课程资料" }}
+          </h2>
         </div>
         <button class="icon-button" aria-label="关闭" :disabled="saving" @click="close">
           <AppIcon name="close" :size="20" />
@@ -373,8 +454,8 @@ async function submit(
                   <span>封面图（选填）</span>
                   <input type="file" accept="image/*" @change="chooseCover" />
                 </label>
-                <div v-if="coverPreview" class="cover-selection">
-                  <img :src="coverPreview" alt="所选封面预览" />
+                <div v-if="displayedCover" class="cover-selection">
+                  <img :src="displayedCover" :alt="coverAlt" />
                   <button type="button" class="secondary-button" @click="clearCover">
                     移除封面
                   </button>
@@ -436,6 +517,7 @@ async function submit(
             取消
           </button>
           <button
+            v-if="!editingMaterial"
             type="button"
             class="secondary-button"
             :disabled="saving"
@@ -449,7 +531,13 @@ async function submit(
             :disabled="saving"
             @click="submit()"
           >
-            {{ savingAction === "material" ? "正在保存…" : "仅保存资料" }}
+            {{
+              savingAction === "material"
+                ? "正在保存…"
+                : editingMaterial
+                  ? "保存修改"
+                  : "仅保存资料"
+            }}
           </button>
         </div>
       </form>

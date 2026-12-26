@@ -107,6 +107,7 @@ function saveTask(): void {
 
 const { setDialogElement } = useDialogA11y(isOpen, dismissDetails, {
   initialFocusSelector: ".task-edit-form input, button[aria-label='关闭详情']",
+  shouldRestoreFocus: () => !store.addMaterialOpen && !store.shareMaterialId,
 });
 
 const typeLabels = {
@@ -320,6 +321,12 @@ const typeLabels = {
               @click="startEditing('group')"
             >
               设为小组待办
+            </button>
+            <button
+              class="secondary-button"
+              @click="store.openEditMaterial(material.id)"
+            >
+              编辑资料
             </button>
             <button class="secondary-button" @click="store.openShare(material.id)">
               <AppIcon name="share" :size="16" />

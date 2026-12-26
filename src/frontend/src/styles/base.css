@@ -3141,6 +3141,11 @@ textarea::placeholder {
     font-size: 2rem;
   }
 
+  /* 高于对话框粘性底栏，反馈不遮挡主操作 */
+  .toast-stack {
+    bottom: 96px;
+  }
+
   .page {
     padding-inline: 16px;
   }

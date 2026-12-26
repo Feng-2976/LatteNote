@@ -215,3 +215,53 @@ test("内容必填：仅标题不可保存，提供任一内容后放行", async
     page.locator(".material-card").filter({ hasText: "只有标题" }),
   ).toBeVisible();
 });
+
+test("编辑资料：预填与取消丢弃草稿，保存后详情、列表与搜索同步", async ({ page }) => {
+  await page.goto("/materials");
+  await page.getByRole("button", { name: "添加资料" }).click();
+  const add = page.getByRole("dialog", { name: "添加课程资料" });
+  await add.getByPlaceholder("例如：第十一周汇报要求").fill("编辑回路资料");
+  await add.getByRole("textbox", { name: "说明" }).fill("初版说明。");
+  await add.getByLabel("添加附件").setInputFiles({
+    name: "旧附件.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
+      "base64",
+    ),
+  });
+  await add.getByRole("button", { name: "仅保存资料", exact: true }).click();
+  await page.locator(".material-card").filter({ hasText: "编辑回路资料" }).click();
+  const drawer = page.getByRole("dialog", { name: "详情" });
+  await drawer.getByRole("button", { name: "编辑资料" }).click();
+  const edit = page.getByRole("dialog", { name: "编辑资料" });
+  await expect(edit.getByPlaceholder("例如：第十一周汇报要求")).toHaveValue(
+    "编辑回路资料",
+  );
+  await expect(edit.getByRole("textbox", { name: "说明" })).toHaveValue("初版说明。");
+  await expect(edit.getByText("旧附件.png")).toBeVisible();
+  await expect(edit.getByRole("button", { name: "保存资料并设为待办" })).toHaveCount(0);
+  await edit.getByPlaceholder("例如：第十一周汇报要求").fill("不应保留的标题");
+  await edit.getByRole("button", { name: "取消" }).click();
+  await expect(
+    drawer.getByRole("heading", { name: "编辑回路资料", exact: true }),
+  ).toBeVisible();
+  await drawer.getByRole("button", { name: "编辑资料" }).click();
+  await edit.getByPlaceholder("例如：第十一周汇报要求").fill("编辑回路资料改");
+  await edit.getByRole("textbox", { name: "说明" }).fill("修订后的说明。");
+  await edit.getByRole("button", { name: "移除 旧附件.png" }).click();
+  await edit.getByRole("button", { name: "保存修改" }).click();
+  await expect(
+    drawer.getByRole("heading", { name: "编辑回路资料改", exact: true }),
+  ).toBeVisible();
+  await expect(drawer.getByText("修订后的说明。")).toBeVisible();
+  await expect(drawer.getByText("旧附件.png")).toHaveCount(0);
+  await expect(page.getByText("资料已更新")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(
+    page.locator(".material-card").filter({ hasText: "编辑回路资料改" }),
+  ).toBeVisible();
+  await page.reload();
+  await page.getByPlaceholder("搜索标题、说明、课程或标签").fill("修订后的说明");
+  await expect(page.locator(".material-card")).toHaveCount(1);
+});
