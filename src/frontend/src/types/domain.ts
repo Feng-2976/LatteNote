@@ -1,3 +1,5 @@
+export const UNASSIGNED_COURSE_LABEL = "暂不选课程";
+
 export type MaterialType =
   "assignment" | "announcement" | "study_material" | "past_exam" | "other";
 
@@ -41,7 +43,6 @@ export interface Material {
   id: string;
   title: string;
   courseId: string | null;
-  weekNumber: number | null;
   type: MaterialType;
   preview: MaterialPreview;
   description: string;

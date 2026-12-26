@@ -5,6 +5,7 @@ import AppIcon from "../components/AppIcon.vue";
 import MaterialCard from "../components/MaterialCard.vue";
 import TaskRow from "../components/TaskRow.vue";
 import { usePrototypeStore } from "../stores/prototype";
+import { UNASSIGNED_COURSE_LABEL } from "../types/domain";
 
 const store = usePrototypeStore();
 const route = useRoute();
@@ -182,7 +183,7 @@ function createGroupTask(): void {
         <label>
           <span>课程</span>
           <select v-model="taskCourseId">
-            <option :value="null">未归课程</option>
+            <option :value="null">{{ UNASSIGNED_COURSE_LABEL }}</option>
             <option v-for="course in store.courses" :key="course.id" :value="course.id">
               {{ course.name }}
             </option>

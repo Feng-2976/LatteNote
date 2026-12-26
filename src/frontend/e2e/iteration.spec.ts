@@ -4,7 +4,7 @@ test("待办说明可编辑并持久保存，截止日期和时间须同时填�
   await page.goto("/tasks");
   await page.getByRole("button", { name: "新建待办", exact: true }).click();
   const form = page.locator(".quick-task-form");
-  await expect(form.locator("select option:checked")).toHaveText("未归课程");
+  await expect(form.locator("select option:checked")).toHaveText("暂不选课程");
   await expect(form.locator('input[type="date"]')).toHaveValue("");
   await expect(form.locator('input[type="time"]')).toHaveValue("");
   await form.getByPlaceholder("下一步要做什么？").fill("记录分工");

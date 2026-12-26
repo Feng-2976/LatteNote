@@ -5,6 +5,7 @@ import { useMaterialCover } from "../composables/useMaterialCover";
 import AppIcon from "./AppIcon.vue";
 import TaskComments from "./TaskComments.vue";
 import { usePrototypeStore } from "../stores/prototype";
+import { UNASSIGNED_COURSE_LABEL } from "../types/domain";
 import { formatTaskDue } from "../utils/date";
 import { useDialogA11y } from "../composables/useDialogA11y";
 
@@ -185,7 +186,7 @@ const typeLabels = {
         <label class="field">
           <span>所属课程</span>
           <select v-model="draft.courseId">
-            <option :value="null">未归课程</option>
+            <option :value="null">{{ UNASSIGNED_COURSE_LABEL }}</option>
             <option v-for="course in store.courses" :key="course.id" :value="course.id">
               {{ course.name }}
             </option>
@@ -262,11 +263,8 @@ const typeLabels = {
           <div class="tag-row">
             <span class="tag tag--filled">{{ typeLabels[material.type] }}</span>
             <span class="tag">{{
-              store.courseById(material.courseId)?.name ?? "未归课程"
+              store.courseById(material.courseId)?.name ?? UNASSIGNED_COURSE_LABEL
             }}</span>
-            <span v-if="material.weekNumber" class="tag"
-              >第 {{ material.weekNumber }} 周</span
-            >
           </div>
           <h2>{{ material.title }}</h2>
           <p class="detail-copy">{{ material.description }}</p>

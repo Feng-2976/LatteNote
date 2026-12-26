@@ -145,7 +145,7 @@ test("资料可以新增、调整分享并设为待办", async ({ page }) => {
   const addDialog = page.getByRole("dialog", { name: "添加课程资料" });
   await addDialog.getByPlaceholder("例如：第十一周汇报要求").fill("可用性测试记录");
   await addDialog
-    .getByPlaceholder("补充课堂上下文、作业要求或阅读摘记")
+    .getByPlaceholder("文本正文，或简单介绍这份资料“讲了什么”，“什么时候会用到”等信息")
     .fill("记录五位同学的任务完成路径与主要误操作。");
   await addDialog.getByRole("button", { name: "调整", exact: true }).click();
   await addDialog.locator(".check-row").filter({ hasText: "交互设计小组" }).click();
@@ -285,8 +285,7 @@ test("保存资料并设为待办时，保留原始通知并能从待办详情�
   await convert.click();
   await expect(add.getByText("请填写资料标题")).toBeVisible();
   await add.getByPlaceholder("例如：第十一周汇报要求").fill(noticeTitle);
-  await add.getByRole("button", { name: /更多选项/ }).click();
-  await add.getByRole("button", { name: "课程通知", exact: true }).click();
+  await add.getByLabel("资料类型").selectOption("announcement");
   await add.getByRole("textbox", { name: "说明" }).fill("提交 SQL 脚本及简要说明。");
   await convert.click();
 
@@ -337,6 +336,9 @@ test("手机保存并进入待办表单后，取消会保留已保存的资料",
   const add = page.getByRole("dialog", { name: "添加课程资料" });
   const title = "只保存的课程通知";
   await add.getByPlaceholder("例如：第十一周汇报要求").fill(title);
+  await add
+    .getByPlaceholder("文本正文，或简单介绍这份资料“讲了什么”，“什么时候会用到”等信息")
+    .fill("课堂通知存档。");
   await expect(
     add.getByRole("button", { name: "仅保存资料", exact: true }),
   ).toBeVisible();
@@ -364,7 +366,7 @@ test("新增资料预选所在的课程或小组，并显示实际受众", async
   await form.getByRole("button", { name: "取消" }).click();
   await page.getByRole("button", { name: "全部课程" }).click();
   await page.locator(".page-header__action").click();
-  await expect(course.locator("option:checked")).toHaveText("未归课程");
+  await expect(course.locator("option:checked")).toHaveText("暂不选课程");
   await expect(form.getByText("可见范围：仅自己")).toBeVisible();
   await form.getByRole("button", { name: "取消" }).click();
 
@@ -377,6 +379,9 @@ test("新增资料预选所在的课程或小组，并显示实际受众", async
   await expect(form.getByText("可见范围：仅自己")).toBeVisible();
   await group.check();
   await form.getByPlaceholder("例如：第十一周汇报要求").fill("组内演示材料");
+  await form
+    .getByPlaceholder("文本正文，或简单介绍这份资料“讲了什么”，“什么时候会用到”等信息")
+    .fill("组内演示用材料。");
   await form.getByRole("button", { name: "仅保存资料", exact: true }).click();
   await expect(
     page.locator(".material-card").filter({ hasText: "组内演示材料" }),

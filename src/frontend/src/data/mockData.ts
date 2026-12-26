@@ -104,7 +104,7 @@ export const seedMaterials: Material[] = [
     id: "material-report",
     title: "第十一周 · 汇报要求",
     courseId: "course-hci",
-    weekNumber: 11,
+
     type: "assignment",
     preview: {
       kind: "assignment",
@@ -124,7 +124,7 @@ export const seedMaterials: Material[] = [
     id: "material-prototype-tools",
     title: "原型工具",
     courseId: "course-hci",
-    weekNumber: null,
+
     type: "study_material",
     preview: {
       kind: "note",
@@ -143,7 +143,7 @@ export const seedMaterials: Material[] = [
     id: "material-probability-note",
     title: "全概率公式",
     courseId: null,
-    weekNumber: null,
+
     type: "study_material",
     preview: {
       kind: "note",
@@ -162,7 +162,7 @@ export const seedMaterials: Material[] = [
     id: "material-exam",
     title: "2024 年期末试卷",
     courseId: "course-probability",
-    weekNumber: null,
+
     type: "past_exam",
     preview: {
       kind: "exam",
@@ -181,7 +181,7 @@ export const seedMaterials: Material[] = [
     id: "material-path",
     title: "信息到行动的操作路径",
     courseId: "course-hci",
-    weekNumber: 10,
+
     type: "study_material",
     preview: {
       kind: "diagram",
@@ -200,7 +200,7 @@ export const seedMaterials: Material[] = [
     id: "material-sql",
     title: "实验二 · SQL 查询",
     courseId: "course-db",
-    weekNumber: 9,
+
     type: "study_material",
     preview: {
       kind: "sql",
@@ -223,7 +223,7 @@ export const seedMaterials: Material[] = [
     id: "material-reading",
     title: "界面设计中的自然感",
     courseId: "course-hci",
-    weekNumber: 10,
+
     type: "study_material",
     preview: {
       kind: "quote",

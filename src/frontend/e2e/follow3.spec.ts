@@ -30,6 +30,9 @@ test("设置封面后刷新可见，组内资料可设为小组待办", async ({
     ),
   });
   await expect(add.getByAltText("所选封面预览")).toBeVisible();
+  await add
+    .getByPlaceholder("文本正文，或简单介绍这份资料“讲了什么”，“什么时候会用到”等信息")
+    .fill("小组共享的课堂笔记。");
   await add.getByRole("button", { name: "仅保存资料", exact: true }).click();
   const card = page.locator(".material-card").filter({ hasText: "共享学习资料" });
   await expect(card.getByAltText("共享学习资料的封面")).toBeVisible();

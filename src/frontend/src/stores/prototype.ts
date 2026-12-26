@@ -41,7 +41,6 @@ interface NewMaterialInput {
   id?: string;
   title: string;
   courseId: string | null;
-  weekNumber: number | null;
   type: MaterialType;
   description: string;
   sourceUrl: string | null;
@@ -286,7 +285,6 @@ export const usePrototypeStore = defineStore("prototype", () => {
       id: input.id ?? `material-${Date.now()}`,
       title: input.title.trim(),
       courseId: input.courseId,
-      weekNumber: input.weekNumber,
       type: input.type,
       preview: {
         kind: input.type === "assignment" ? "assignment" : "note",

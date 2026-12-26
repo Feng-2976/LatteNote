@@ -45,12 +45,12 @@ test("新增资料保持弹窗、附件续加、两张卡在宽屏并排", async
   await page.goto("/materials?course=course-probability");
   await page.getByRole("button", { name: "添加资料" }).click();
   const dialog = page.getByRole("dialog", { name: "添加课程资料" });
-  await expect(dialog.getByLabel("教学周（选填）")).toHaveValue("");
+  await expect(dialog.getByLabel("资料类型")).toHaveValue("study_material");
   await dialog.getByPlaceholder("例如：第十一周汇报要求").fill("课后题");
   await page.keyboard.press("Enter");
   await page.mouse.click(5, 5);
   await expect(dialog).toBeVisible();
-  const picker = dialog.getByLabel("添加照片或文件");
+  const picker = dialog.getByLabel("添加附件");
   await picker.setInputFiles({
     name: "板书.png",
     mimeType: "image/png",
@@ -79,7 +79,6 @@ test("新增资料保持弹窗、附件续加、两张卡在宽屏并排", async
   await cards.first().click();
   const details = page.getByRole("dialog", { name: "详情" });
   await expect(details.locator(".attachment-row")).toHaveCount(3);
-  await expect(details.getByText(/第\s*11\s*周/)).toHaveCount(0);
 });
 
 test("整条待办打开详情，个人和小组评论可发布、下载、修改和撤回", async ({ page }) => {
@@ -168,16 +167,24 @@ test("新增资料选填折叠保留已填值且可见范围摘要实时", async
   await page.getByRole("button", { name: "添加资料" }).click();
   const dialog = page.getByRole("dialog", { name: "添加课程资料" });
   const toggle = dialog.getByRole("button", { name: /更多选项/ });
+  await expect(dialog.getByLabel("资料类型")).toHaveValue("study_material");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect(dialog.getByLabel("教学周（选填）")).toBeHidden();
+  await expect(dialog.getByLabel("封面图（选填）")).toBeHidden();
   await toggle.click();
-  await dialog.getByLabel("教学周（选填）").fill("11");
+  await dialog.getByLabel("封面图（选填）").setInputFiles({
+    name: "封面.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
+      "base64",
+    ),
+  });
   await dialog.getByLabel("标签").fill("汇报");
   await toggle.click();
   await expect(toggle).toContainText("已填 2 项");
-  await expect(dialog.getByLabel("教学周（选填）")).toBeHidden();
+  await expect(dialog.getByAltText("所选封面预览")).toBeHidden();
   await toggle.click();
-  await expect(dialog.getByLabel("教学周（选填）")).toHaveValue("11");
+  await expect(dialog.getByAltText("所选封面预览")).toBeVisible();
   await expect(dialog.getByLabel("标签")).toHaveValue("汇报");
   await expect(dialog.getByText("可见范围：仅自己")).toBeVisible();
   const adjust = dialog.getByRole("button", { name: "调整", exact: true });
@@ -187,4 +194,24 @@ test("新增资料选填折叠保留已填值且可见范围摘要实时", async
   await adjust.click();
   await expect(dialog.locator(".check-row").first()).toBeHidden();
   await expect(dialog.getByText("可见范围：交互设计小组")).toBeVisible();
+});
+
+test("内容必填：仅标题不可保存，提供任一内容后放行", async ({ page }) => {
+  await page.goto("/materials");
+  await page.getByRole("button", { name: "添加资料" }).click();
+  const dialog = page.getByRole("dialog", { name: "添加课程资料" });
+  await dialog.getByPlaceholder("例如：第十一周汇报要求").fill("只有标题");
+  await dialog.getByRole("button", { name: "仅保存资料", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "请至少提供说明、链接或附件中的一项",
+  );
+  await expect(
+    page.locator(".material-card").filter({ hasText: "只有标题" }),
+  ).toHaveCount(0);
+  await dialog.getByRole("textbox", { name: "说明" }).fill("课堂要点。");
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "仅保存资料", exact: true }).click();
+  await expect(
+    page.locator(".material-card").filter({ hasText: "只有标题" }),
+  ).toBeVisible();
 });
