@@ -32,6 +32,10 @@ export function loadMaterialCover(id: string): Promise<File | undefined> {
   return access("readonly", (store) => store.get(id));
 }
 
+export function deleteMaterialCover(id: string): Promise<undefined> {
+  return access("readwrite", (store) => store.delete(id));
+}
+
 export async function clearMaterialCovers(): Promise<void> {
   await access("readwrite", (store) => store.clear());
 }

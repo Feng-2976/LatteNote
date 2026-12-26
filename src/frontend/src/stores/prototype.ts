@@ -41,7 +41,6 @@ interface NewMaterialInput {
   id?: string;
   title: string;
   courseId: string | null;
-  weekNumber: number | null;
   type: MaterialType;
   description: string;
   sourceUrl: string | null;
@@ -134,6 +133,7 @@ export const usePrototypeStore = defineStore("prototype", () => {
   const returnTaskId = ref<string | null>(null);
   const addMaterialOpen = ref(false);
   const addMaterialContext = ref<AddMaterialContext>({});
+  const editMaterialId = ref<string | null>(null);
   const shareMaterialId = ref<string | null>(null);
   const courseDialogOpen = ref(false);
   const courseDialogCourseId = ref<string | null>(null);
@@ -266,8 +266,19 @@ export const usePrototypeStore = defineStore("prototype", () => {
     addMaterialOpen.value = true;
   }
 
+  function openEditMaterial(id: string): void {
+    if (!materialById(id)) return;
+    detailMaterialId.value = null;
+    editMaterialId.value = id;
+    addMaterialContext.value = {};
+    addMaterialOpen.value = true;
+  }
+
   function closeAddMaterial(): void {
+    const editId = editMaterialId.value;
+    editMaterialId.value = null;
     addMaterialOpen.value = false;
+    if (editId) openMaterial(editId);
   }
 
   function openShare(id: string): void {
@@ -286,7 +297,6 @@ export const usePrototypeStore = defineStore("prototype", () => {
       id: input.id ?? `material-${Date.now()}`,
       title: input.title.trim(),
       courseId: input.courseId,
-      weekNumber: input.weekNumber,
       type: input.type,
       preview: {
         kind: input.type === "assignment" ? "assignment" : "note",
@@ -313,6 +323,28 @@ export const usePrototypeStore = defineStore("prototype", () => {
     closeAddMaterial();
     showToast("资料已保存到课程资料", "success");
     return material;
+  }
+
+  function updateMaterial(id: string, input: Omit<NewMaterialInput, "id">): void {
+    const material = materialById(id);
+    if (!material) return;
+    material.title = input.title.trim();
+    material.courseId = input.courseId;
+    material.type = input.type;
+    material.description = input.description.trim();
+    material.sourceUrl = input.sourceUrl;
+    material.tags = input.tags.filter(Boolean);
+    material.attachmentNames = input.attachmentNames;
+    material.shareGroupIds = [...input.shareGroupIds];
+    material.preview = {
+      ...material.preview,
+      heading: input.title.trim(),
+      lines: [
+        input.description.trim() || "稍后补充说明",
+        input.attachmentNames[0] ?? "仅文字与链接",
+      ],
+    };
+    showToast("资料已更新", "success");
   }
 
   function toggleTask(id: string, completionMessage = "已标记为完成"): void {
@@ -474,6 +506,7 @@ export const usePrototypeStore = defineStore("prototype", () => {
     shareMaterialId,
     shareMaterial,
     addMaterialOpen,
+    editMaterialId,
     courseDialogOpen,
     courseDialogCourseId,
     openCourseDialog,
@@ -493,10 +526,12 @@ export const usePrototypeStore = defineStore("prototype", () => {
     openTask,
     closeDetails,
     openAddMaterial,
+    openEditMaterial,
     closeAddMaterial,
     openShare,
     closeShare,
     addMaterial,
+    updateMaterial,
     toggleTask,
     setTaskStatus,
     createTask,

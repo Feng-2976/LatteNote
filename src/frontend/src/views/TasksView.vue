@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref } from "vue";
 import AppIcon from "../components/AppIcon.vue";
 import TaskRow from "../components/TaskRow.vue";
 import { usePrototypeStore } from "../stores/prototype";
+import { UNASSIGNED_COURSE_LABEL } from "../types/domain";
 
 const store = usePrototypeStore();
 const scope = ref<"all" | "personal" | "group">("all");
@@ -172,7 +173,7 @@ function createQuickTask(): void {
       <label>
         <span>课程</span>
         <select v-model="taskCourseId">
-          <option :value="null">未归课程</option>
+          <option :value="null">{{ UNASSIGNED_COURSE_LABEL }}</option>
           <option v-for="course in store.courses" :key="course.id" :value="course.id">
             {{ course.name }}
           </option>

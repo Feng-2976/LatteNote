@@ -4,6 +4,29 @@
   box-sizing: border-box;
 }
 
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
 html {
   min-width: 320px;
   background: var(--canvas-soft);
@@ -1380,7 +1403,6 @@ small {
 
 .quick-task-form label > span,
 .field > span,
-.segmented-field legend,
 .share-field legend {
   color: var(--text-soft);
   font-size: 0.7rem;
@@ -1409,6 +1431,11 @@ small {
 .field select:focus,
 .field textarea:focus {
   border-color: var(--text-soft);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-faint);
 }
 
 .field textarea {
@@ -1886,7 +1913,111 @@ small {
 }
 
 .add-material-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   flex-wrap: wrap;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 0;
+  background: var(--surface);
+  box-shadow: 0 -10px 18px rgb(20 20 18 / 5%);
+}
+
+.form-body {
+  display: grid;
+  gap: 18px;
+  padding: 16px;
+  background: var(--canvas-soft);
+  border-radius: var(--radius-md);
+}
+
+.form-section {
+  display: grid;
+  gap: 10px;
+}
+
+.classify-field {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.content-field {
+  display: grid;
+  gap: 10px;
+}
+
+.content-field__rule {
+  color: var(--text-soft);
+  font-size: 0.65rem;
+}
+
+.disclosure__toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.disclosure__toggle:hover {
+  border-color: var(--border-strong);
+}
+
+.disclosure__chevron {
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  transition: transform 200ms var(--ease);
+}
+
+.disclosure__chevron.is-open {
+  transform: rotate(90deg);
+}
+
+.disclosure__hint {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.disclosure__region {
+  display: grid;
+  gap: 14px;
+  padding: 14px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+}
+
+.share-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.share-summary .save-audience {
+  flex: 1;
+}
+
+.share-summary__adjust {
+  flex-shrink: 0;
+}
+
+@media (max-width: 820px) {
+  .disclosure__toggle {
+    min-height: 44px;
+  }
 }
 
 .stack-form {
@@ -1929,7 +2060,7 @@ small {
   padding: 6px 8px;
   color: var(--text-soft);
   font-size: 0.78rem;
-  background: var(--canvas-soft);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
 }
@@ -2027,35 +2158,26 @@ small {
   font-size: 0.7rem;
 }
 
-.segmented-field,
 .share-field {
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.segmented-field legend,
 .share-field legend {
   margin-bottom: 8px;
 }
 
-.segmented-field .segmented-control {
-  display: flex;
-}
-
 .upload-zone {
   display: flex;
-  min-height: 108px;
+  min-height: 40px;
   align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 4px;
-  padding: 16px;
+  gap: 8px;
+  padding: 9px 11px;
   color: var(--text-soft);
-  text-align: center;
-  background: var(--canvas-soft);
+  background: var(--surface);
   border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
@@ -2071,44 +2193,55 @@ small {
   clip: rect(0 0 0 0);
 }
 
-.upload-zone__icon {
-  display: grid;
-  width: 38px;
-  height: 38px;
-  margin-bottom: 3px;
-  place-items: center;
-  color: var(--text-muted);
-  background: var(--surface);
-  border-radius: 50%;
-}
-
 .upload-zone strong {
-  max-width: 100%;
-  overflow: hidden;
   font-size: 0.78rem;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .upload-zone small {
+  margin-left: auto;
+  color: var(--text-muted);
   font-size: 0.65rem;
 }
 
 .input-with-icon {
-  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 11px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: border-color 160ms var(--ease);
+}
+
+.input-with-icon:focus-within {
+  border-color: var(--text-soft);
 }
 
 .input-with-icon > svg {
-  position: absolute;
-  top: 50%;
-  left: 12px;
-  z-index: 1;
+  flex-shrink: 0;
   color: var(--text-muted);
-  transform: translateY(-50%);
+}
+
+.input-prefix {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
 }
 
 .input-with-icon input {
-  padding-left: 37px;
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.input-with-icon input:focus-visible {
+  outline: none;
 }
 
 .share-field {
@@ -2121,7 +2254,7 @@ small {
   align-items: center;
   gap: 10px;
   padding: 9px 11px;
-  background: var(--canvas-soft);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -2591,12 +2724,17 @@ small {
     width: min(310px, 86vw);
     padding-top: 22px;
     transform: translateX(-102%);
-    transition: transform 240ms var(--ease);
+    visibility: hidden;
+    transition:
+      transform 240ms var(--ease),
+      visibility 0s linear 240ms;
     box-shadow: 24px 0 80px rgb(20 20 18 / 16%);
   }
 
   .sidebar--open {
     transform: translateX(0);
+    visibility: visible;
+    transition: transform 240ms var(--ease);
   }
 
   .icon-button.sidebar__close {
@@ -3001,6 +3139,11 @@ small {
 @media (max-width: 560px) {
   h1 {
     font-size: 2rem;
+  }
+
+  /* 高于对话框粘性底栏，反馈不遮挡主操作 */
+  .toast-stack {
+    bottom: 96px;
   }
 
   .page {

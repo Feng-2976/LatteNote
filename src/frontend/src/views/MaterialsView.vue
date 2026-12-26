@@ -23,11 +23,11 @@ watch(
 
 const typeOptions: Array<{ value: MaterialType | null; label: string }> = [
   { value: null, label: "全部类型" },
-  { value: "assignment", label: "作业要求" },
   { value: "study_material", label: "学习资料" },
+  { value: "announcement", label: "课程通知" },
+  { value: "assignment", label: "作业要求" },
   { value: "past_exam", label: "往年题" },
   { value: "other", label: "其他" },
-  { value: "announcement", label: "课程通知" },
 ];
 
 const filteredMaterials = computed(() => {
@@ -127,7 +127,7 @@ function clearFilters(): void {
     <div v-else class="empty-state empty-state--large">
       <span class="empty-state__icon"><AppIcon name="search" :size="30" /></span>
       <h2>没有匹配的资料</h2>
-      <p>保留当前输入不会丢失，换一个关键词或清除筛选即可继续查找。</p>
+      <p>换一个关键词，或清除筛选后重新查找。</p>
       <button class="secondary-button" @click="clearFilters">清除筛选</button>
     </div>
   </section>

@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { materialPreviewHeading } from "../data/materialCovers";
 import { useMaterialCover } from "../composables/useMaterialCover";
 import type { Material } from "../types/domain";
+import { UNASSIGNED_COURSE_LABEL } from "../types/domain";
 import { usePrototypeStore } from "../stores/prototype";
 import { relativeCreatedLabel } from "../utils/date";
 
@@ -100,8 +101,7 @@ onBeforeUnmount(() => resizeObserver?.disconnect());
     <div class="material-card__body">
       <div class="material-card__meta">
         <span>{{ typeLabels[material.type] }}</span>
-        <span>{{ course?.name ?? "未归课程" }}</span>
-        <span v-if="material.weekNumber">第 {{ material.weekNumber }} 周</span>
+        <span>{{ course?.name ?? UNASSIGNED_COURSE_LABEL }}</span>
       </div>
       <h3>{{ material.title }}</h3>
       <p class="material-card__description">{{ material.description }}</p>
