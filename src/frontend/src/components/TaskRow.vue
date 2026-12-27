@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import AppIcon from "./AppIcon.vue";
 import type { Task } from "../types/domain";
+import { TASK_STATUS_LABELS } from "../types/domain";
 import { usePrototypeStore } from "../stores/prototype";
 import { formatTaskDue } from "../utils/date";
 
@@ -53,7 +54,9 @@ function toggle(event: MouseEvent): void {
         <strong>{{ task.title }}</strong>
         <span>
           {{ contextLabel }}
-          <template v-if="task.status === 'in_progress'"> · 进行中</template>
+          <template v-if="task.status === 'in_progress'">
+            · {{ TASK_STATUS_LABELS.in_progress }}</template
+          >
           <template v-if="store.isTaskOverdue(task)">
             · <span class="task-overdue">已逾期</span>
           </template>

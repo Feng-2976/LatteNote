@@ -591,10 +591,6 @@ small {
   box-shadow: var(--shadow-sm);
 }
 
-.segmented-control--wrap {
-  flex-wrap: wrap;
-}
-
 .subtoolbar {
   display: flex;
   align-items: center;
@@ -2460,6 +2456,37 @@ textarea::placeholder {
   backdrop-filter: blur(12px);
 }
 
+.detail-hero__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.status-pill {
+  display: inline-flex;
+  min-height: 26px;
+  align-items: center;
+  padding: 4px 12px;
+  color: var(--text);
+  font-size: 0.7rem;
+  font-weight: 650;
+  background: var(--surface);
+  border: 0;
+  border-radius: 999px;
+  transition:
+    background-color 160ms var(--ease),
+    transform 160ms var(--ease);
+}
+
+.status-pill:hover {
+  background: var(--surface-muted);
+}
+
+.status-pill:active {
+  transform: translateY(1px);
+}
+
 .detail-preview {
   display: flex;
   min-height: 230px;
@@ -2643,6 +2670,10 @@ textarea::placeholder {
 .detail-list > div {
   padding: 14px;
   background: var(--canvas-soft);
+}
+
+.detail-list--two {
+  grid-template-columns: repeat(2, 1fr);
 }
 
 .detail-list dt {

@@ -9,7 +9,10 @@ import {
   UNASSIGNED_COURSE_LABEL,
   FOREIGN_OWNER_FALLBACK,
   SHARED_CATEGORY_LABEL,
+  TASK_STATUS_LABELS,
+  TASK_STATUS_CYCLE,
 } from "../types/domain";
+import type { TaskStatus } from "../types/domain";
 import { formatTaskDue, relativeCreatedLabel } from "../utils/date";
 import { useDialogA11y } from "../composables/useDialogA11y";
 
@@ -69,6 +72,14 @@ const materialMetaLine = computed(() => {
   parts.push(`${relativeCreatedLabel(material.value.createdAt)} 加入`);
   return parts.join(" · ");
 });
+const nextStatus = computed<TaskStatus>(() => {
+  const index = TASK_STATUS_CYCLE.indexOf(task.value?.status ?? "not_started");
+  return TASK_STATUS_CYCLE[(index + 1) % TASK_STATUS_CYCLE.length];
+});
+
+function cycleTaskStatus(): void {
+  if (task.value) store.setTaskStatus(task.value.id, nextStatus.value);
+}
 
 watch([material, task], ([currentMaterial]) => {
   draft.value = null;
@@ -381,12 +392,22 @@ const typeLabels = {
 
       <template v-else-if="task && !draft">
         <div class="detail-hero">
-          <span class="deadline-label">◇ 截止事项</span>
+          <div class="detail-hero__top">
+            <span class="deadline-label">◇ 截止事项</span>
+            <button
+              class="status-pill"
+              :title="`点击切换为「${TASK_STATUS_LABELS[nextStatus]}」`"
+              :aria-label="`当前进度${TASK_STATUS_LABELS[task.status]}，点击切换为${TASK_STATUS_LABELS[nextStatus]}`"
+              @click="cycleTaskStatus"
+            >
+              {{ TASK_STATUS_LABELS[task.status] }}
+            </button>
+          </div>
           <h2>{{ task.title }}</h2>
           <p>{{ taskGroup ? taskGroup.name : (taskCourse?.name ?? "待归类") }}</p>
         </div>
         <div class="detail-drawer__body">
-          <dl class="detail-list">
+          <dl class="detail-list detail-list--two">
             <div>
               <dt>截止时间</dt>
               <dd>
@@ -399,18 +420,6 @@ const typeLabels = {
             <div>
               <dt>负责人</dt>
               <dd>{{ task.assignee }}</dd>
-            </div>
-            <div>
-              <dt>当前进度</dt>
-              <dd>
-                {{
-                  task.status === "completed"
-                    ? "已完成"
-                    : task.status === "in_progress"
-                      ? "进行中"
-                      : "未开始"
-                }}
-              </dd>
             </div>
           </dl>
           <div v-if="sourceMaterial" class="detail-section task-source-section">
@@ -440,30 +449,6 @@ const typeLabels = {
             <button type="button" class="secondary-button" @click="startEditing()">
               编辑待办
             </button>
-          </div>
-
-          <div class="detail-section">
-            <h3>更新进度</h3>
-            <div class="segmented-control segmented-control--wrap">
-              <button
-                :class="{ 'is-active': task.status === 'not_started' }"
-                @click="store.setTaskStatus(task.id, 'not_started')"
-              >
-                未开始
-              </button>
-              <button
-                :class="{ 'is-active': task.status === 'in_progress' }"
-                @click="store.setTaskStatus(task.id, 'in_progress')"
-              >
-                进行中
-              </button>
-              <button
-                :class="{ 'is-active': task.status === 'completed' }"
-                @click="store.setTaskStatus(task.id, 'completed')"
-              >
-                已完成
-              </button>
-            </div>
           </div>
 
           <TaskComments :key="task.id" :task-id="task.id" />
