@@ -633,6 +633,12 @@ small {
   background: var(--surface-strong);
 }
 
+.tag--provenance {
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px dashed var(--border-strong);
+}
+
 .empty-state {
   display: flex;
   align-items: center;
@@ -1343,6 +1349,42 @@ small {
   margin-right: 12px;
   color: var(--border-strong);
   content: "·";
+}
+
+.material-card__meta span + span.meta-provenance::before {
+  margin-right: 0;
+  content: none;
+}
+
+.meta-provenance {
+  color: var(--text-muted);
+  text-decoration: underline dotted var(--border-strong);
+  text-underline-offset: 3px;
+}
+
+.material-card__meta span + span.meta-slot::before {
+  margin-right: 0;
+  content: none;
+}
+
+.meta-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 16px;
+  color: var(--text-muted);
+  border: 1px dashed var(--border-strong);
+  border-radius: 6px;
+}
+
+.group-course-filter {
+  margin-bottom: 12px;
+}
+
+.filter-row .filter-pill {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .material-card__footer {
@@ -2441,6 +2483,12 @@ textarea::placeholder {
   margin: 16px 0 10px;
   font-size: 1.55rem;
   line-height: 1.3;
+}
+
+.detail-provenance {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 0.78rem;
 }
 
 .detail-copy {

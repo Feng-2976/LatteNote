@@ -5,17 +5,23 @@ import AppIcon from "../components/AppIcon.vue";
 import MaterialCard from "../components/MaterialCard.vue";
 import { usePrototypeStore } from "../stores/prototype";
 import type { MaterialType } from "../types/domain";
+import {
+  ALL_FILTER_LABEL,
+  MATERIALS_PAGE_LABEL,
+  OTHER_CATEGORY_LABEL,
+  SHARED_CATEGORY_LABEL,
+} from "../types/domain";
 
 const store = usePrototypeStore();
 const route = useRoute();
 const query = ref("");
-const selectedCourseId = ref<string | null>(null);
+const selectedKey = ref<string | null>(null);
 const selectedType = ref<MaterialType | null>(null);
 
 watch(
   () => route.query.course,
   (course) => {
-    selectedCourseId.value =
+    selectedKey.value =
       typeof course === "string" ? (store.courseById(course)?.id ?? null) : null;
   },
   { immediate: true },
@@ -32,18 +38,23 @@ const typeOptions: Array<{ value: MaterialType | null; label: string }> = [
 
 const filteredMaterials = computed(() => {
   const keyword = query.value.trim().toLowerCase();
-  return store.materials.filter((material) => {
-    if (selectedCourseId.value && material.courseId !== selectedCourseId.value) {
+  return store.personalMaterials.filter((material) => {
+    if (
+      selectedKey.value &&
+      store.personalCategoryKey(material) !== selectedKey.value
+    ) {
       return false;
     }
     if (selectedType.value && material.type !== selectedType.value) {
       return false;
     }
     if (!keyword) return true;
+    const foreign = !store.isOwnMaterial(material);
     const searchable = [
       material.title,
       material.description,
-      store.courseById(material.courseId)?.name ?? "",
+      store.materialCourseInfo(material).name,
+      ...(foreign ? [SHARED_CATEGORY_LABEL, material.ownerName ?? ""] : []),
       ...material.tags,
     ]
       .join(" ")
@@ -54,7 +65,7 @@ const filteredMaterials = computed(() => {
 
 function clearFilters(): void {
   query.value = "";
-  selectedCourseId.value = null;
+  selectedKey.value = null;
   selectedType.value = null;
 }
 </script>
@@ -64,11 +75,13 @@ function clearFilters(): void {
     <header class="page-header page-header--with-action">
       <div>
         <p class="eyebrow">个人整理与小组分享</p>
-        <h1>课程资料</h1>
+        <h1>{{ MATERIALS_PAGE_LABEL }}</h1>
       </div>
       <button
         class="primary-button page-header__action"
-        @click="store.openAddMaterial({ courseId: selectedCourseId })"
+        @click="
+          store.openAddMaterial({ courseId: store.courseById(selectedKey)?.id ?? null })
+        "
       >
         <AppIcon name="plus" :size="17" />
         添加资料
@@ -86,19 +99,33 @@ function clearFilters(): void {
       <div class="filter-row" aria-label="课程筛选">
         <button
           class="filter-pill"
-          :class="{ 'is-active': selectedCourseId === null }"
-          @click="selectedCourseId = null"
+          :class="{ 'is-active': selectedKey === null }"
+          @click="selectedKey = null"
         >
-          全部课程
+          {{ ALL_FILTER_LABEL }}
         </button>
         <button
           v-for="course in store.courses"
           :key="course.id"
           class="filter-pill"
-          :class="{ 'is-active': selectedCourseId === course.id }"
-          @click="selectedCourseId = course.id"
+          :class="{ 'is-active': selectedKey === course.id }"
+          @click="selectedKey = course.id"
         >
           {{ course.shortName || course.name }}
+        </button>
+        <button
+          class="filter-pill"
+          :class="{ 'is-active': selectedKey === 'shared' }"
+          @click="selectedKey = 'shared'"
+        >
+          {{ SHARED_CATEGORY_LABEL }}
+        </button>
+        <button
+          class="filter-pill"
+          :class="{ 'is-active': selectedKey === 'unassigned' }"
+          @click="selectedKey = 'unassigned'"
+        >
+          {{ OTHER_CATEGORY_LABEL }}
         </button>
       </div>
     </div>
@@ -122,6 +149,7 @@ function clearFilters(): void {
         v-for="material in filteredMaterials"
         :key="material.id"
         :material="material"
+        context="personal"
       />
     </div>
     <div v-else class="empty-state empty-state--large">

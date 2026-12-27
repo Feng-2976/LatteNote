@@ -18,6 +18,12 @@ import type {
   Task,
   TaskStatus,
 } from "../types/domain";
+import {
+  CURRENT_USER_NAME,
+  FOREIGN_COURSE_FALLBACK,
+  MATERIALS_PAGE_LABEL,
+  OTHER_CATEGORY_LABEL,
+} from "../types/domain";
 import { addDays, parseDateOnly, startOfWeek } from "../utils/date";
 import { clearTaskComments } from "../data/taskComments";
 import { clearMaterialCovers } from "../data/materialCoverStorage";
@@ -143,6 +149,18 @@ export const usePrototypeStore = defineStore("prototype", () => {
   const detailMaterial = computed(
     () => materials.value.find((item) => item.id === detailMaterialId.value) ?? null,
   );
+  const myGroupIds = computed(() =>
+    groups.value
+      .filter((group) => group.members.includes(CURRENT_USER_NAME))
+      .map((group) => group.id),
+  );
+  const personalMaterials = computed(() =>
+    materials.value.filter(
+      (material) =>
+        isOwnMaterial(material) ||
+        material.shareGroupIds.some((id) => myGroupIds.value.includes(id)),
+    ),
+  );
   const detailTask = computed(
     () => tasks.value.find((item) => item.id === detailTaskId.value) ?? null,
   );
@@ -212,6 +230,39 @@ export const usePrototypeStore = defineStore("prototype", () => {
 
   function materialById(id: string | null): Material | null {
     return id ? (materials.value.find((material) => material.id === id) ?? null) : null;
+  }
+
+  function isOwnMaterial(material: Material): boolean {
+    return (material.ownerName ?? CURRENT_USER_NAME) === CURRENT_USER_NAME;
+  }
+
+  function personalCategoryKey(material: Material): string {
+    if (!isOwnMaterial(material)) return "shared";
+    return courseById(material.courseId)?.id ?? "unassigned";
+  }
+
+  function materialCourseInfo(material: Material): {
+    key: string;
+    name: string;
+    foreign: boolean;
+    owner: string | null;
+  } {
+    const own = courseById(material.courseId);
+    if (own) return { key: own.id, name: own.name, foreign: false, owner: null };
+    if (!material.courseId) {
+      return {
+        key: "unassigned",
+        name: OTHER_CATEGORY_LABEL,
+        foreign: !isOwnMaterial(material),
+        owner: material.ownerName ?? null,
+      };
+    }
+    return {
+      key: `foreign:${material.courseName ?? material.courseId}`,
+      name: material.courseName ?? FOREIGN_COURSE_FALLBACK,
+      foreign: true,
+      owner: material.ownerName ?? null,
+    };
   }
 
   function taskById(id: string | null): Task | null {
@@ -297,6 +348,8 @@ export const usePrototypeStore = defineStore("prototype", () => {
       id: input.id ?? `material-${Date.now()}`,
       title: input.title.trim(),
       courseId: input.courseId,
+      courseName: courseById(input.courseId)?.name ?? null,
+      ownerName: CURRENT_USER_NAME,
       type: input.type,
       preview: {
         kind: input.type === "assignment" ? "assignment" : "note",
@@ -321,7 +374,7 @@ export const usePrototypeStore = defineStore("prototype", () => {
     };
     materials.value.unshift(material);
     closeAddMaterial();
-    showToast("资料已保存到课程资料", "success");
+    showToast(`已保存到${MATERIALS_PAGE_LABEL}`, "success");
     return material;
   }
 
@@ -330,6 +383,7 @@ export const usePrototypeStore = defineStore("prototype", () => {
     if (!material) return;
     material.title = input.title.trim();
     material.courseId = input.courseId;
+    material.courseName = courseById(input.courseId)?.name ?? null;
     material.type = input.type;
     material.description = input.description.trim();
     material.sourceUrl = input.sourceUrl;
@@ -492,6 +546,7 @@ export const usePrototypeStore = defineStore("prototype", () => {
     groups,
     schedule,
     materials,
+    personalMaterials,
     tasks,
     weekStart,
     today: demoToday,
@@ -518,6 +573,9 @@ export const usePrototypeStore = defineStore("prototype", () => {
     saveCourse,
     groupById,
     materialById,
+    isOwnMaterial,
+    personalCategoryKey,
+    materialCourseInfo,
     taskById,
     isTaskOverdue,
     showToast,

@@ -15,6 +15,9 @@ const row = ref<HTMLElement | null>(null);
 const store = usePrototypeStore();
 const course = computed(() => store.courseById(props.task.courseId));
 const group = computed(() => store.groupById(props.task.groupId));
+const contextLabel = computed(() =>
+  group.value ? group.value.name : (course.value?.name ?? "待归类"),
+);
 
 function toggle(event: MouseEvent): void {
   const completing = props.task.status !== "completed";
@@ -49,7 +52,7 @@ function toggle(event: MouseEvent): void {
       <span class="task-row__content">
         <strong>{{ task.title }}</strong>
         <span>
-          {{ course?.name ?? "待归类" }} · {{ group?.name ?? "个人" }}
+          {{ contextLabel }}
           <template v-if="task.status === 'in_progress'"> · 进行中</template>
           <template v-if="store.isTaskOverdue(task)">
             · <span class="task-overdue">已逾期</span>

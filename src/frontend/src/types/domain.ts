@@ -1,4 +1,11 @@
 export const UNASSIGNED_COURSE_LABEL = "暂不选课程";
+export const OTHER_CATEGORY_LABEL = "其他";
+export const SHARED_CATEGORY_LABEL = "他人分享";
+export const ALL_FILTER_LABEL = "全部";
+export const MATERIALS_PAGE_LABEL = "资料库";
+export const FOREIGN_COURSE_FALLBACK = "对方课程";
+export const FOREIGN_OWNER_FALLBACK = "其他成员";
+export const CURRENT_USER_NAME = "陈同学";
 
 export type MaterialType =
   "assignment" | "announcement" | "study_material" | "past_exam" | "other";
@@ -43,6 +50,8 @@ export interface Material {
   id: string;
   title: string;
   courseId: string | null;
+  courseName?: string | null;
+  ownerName?: string;
   type: MaterialType;
   preview: MaterialPreview;
   description: string;

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import AppIcon from "./AppIcon.vue";
 import { useDialogA11y } from "../composables/useDialogA11y";
 import { usePrototypeStore } from "../stores/prototype";
+import { MATERIALS_PAGE_LABEL } from "../types/domain";
 
 const store = usePrototypeStore();
 const route = useRoute();
@@ -39,7 +40,7 @@ async function confirmReset(): Promise<void> {
 
 const navItems = [
   { label: "周历", path: "/week", icon: "calendar" },
-  { label: "课程资料", path: "/materials", icon: "library" },
+  { label: MATERIALS_PAGE_LABEL, path: "/materials", icon: "library" },
   { label: "待办", path: "/tasks", icon: "check-square" },
 ];
 

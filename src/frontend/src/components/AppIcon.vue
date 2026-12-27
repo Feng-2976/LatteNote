@@ -125,6 +125,11 @@ withDefaults(
       <path d="M4 4v6h6M20 20v-6h-6" />
       <path d="M5.2 15A8 8 0 0 0 19 17M18.8 9A8 8 0 0 0 5 7" />
     </template>
+    <template v-else-if="name === 'folder'">
+      <path
+        d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"
+      />
+    </template>
     <template v-else>
       <circle cx="12" cy="12" r="9" />
     </template>
