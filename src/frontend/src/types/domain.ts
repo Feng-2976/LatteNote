@@ -16,6 +16,18 @@ export type MaterialPreviewKind =
 
 export type TaskStatus = "not_started" | "in_progress" | "completed";
 
+export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
+  not_started: "未开始",
+  in_progress: "进行中",
+  completed: "已完成",
+};
+
+export const TASK_STATUS_CYCLE: readonly TaskStatus[] = [
+  "not_started",
+  "in_progress",
+  "completed",
+];
+
 export interface Course {
   id: string;
   name: string;

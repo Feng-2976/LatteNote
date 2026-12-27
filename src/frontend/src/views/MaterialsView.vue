@@ -131,11 +131,12 @@ function clearFilters(): void {
     </div>
 
     <div class="subtoolbar">
-      <div class="segmented-control material-type-filters">
+      <div class="material-type-filters">
         <button
           v-for="option in typeOptions"
           :key="option.label"
           :class="{ 'is-active': selectedType === option.value }"
+          :aria-pressed="selectedType === option.value"
           @click="selectedType = option.value"
         >
           {{ option.label }}
