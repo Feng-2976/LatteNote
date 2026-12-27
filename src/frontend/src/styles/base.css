@@ -2489,9 +2489,9 @@ textarea::placeholder {
 
 .detail-preview {
   display: flex;
-  min-height: 230px;
+  min-height: 0;
   flex-direction: column;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 7px;
   margin: 18px;
   padding: 24px;
@@ -2551,9 +2551,13 @@ textarea::placeholder {
 }
 
 .detail-meta-line {
-  margin-top: 6px;
+  margin-top: 18px;
   color: var(--text-soft);
   font-size: 0.72rem;
+}
+
+.detail-meta-line + .detail-section {
+  margin-top: 8px;
 }
 
 .detail-section {

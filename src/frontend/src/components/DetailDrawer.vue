@@ -13,7 +13,7 @@ import {
   TASK_STATUS_CYCLE,
 } from "../types/domain";
 import type { TaskStatus } from "../types/domain";
-import { formatTaskDue, relativeCreatedLabel } from "../utils/date";
+import { formatTaskDue } from "../utils/date";
 import { useDialogA11y } from "../composables/useDialogA11y";
 
 const store = usePrototypeStore();
@@ -66,12 +66,9 @@ const unassignedSentence = computed(() =>
     : null,
 );
 const draftGroup = computed(() => store.groupById(draft.value?.groupId ?? null));
-const materialMetaLine = computed(() => {
-  if (!material.value) return "";
-  const parts = material.value.tags.length ? [material.value.tags.join("、")] : [];
-  parts.push(`${relativeCreatedLabel(material.value.createdAt)} 加入`);
-  return parts.join(" · ");
-});
+const materialMetaLine = computed(
+  () => material.value?.tags.map((tag) => `#${tag}`).join(" ") ?? "",
+);
 const nextStatus = computed<TaskStatus>(() => {
   const index = TASK_STATUS_CYCLE.indexOf(task.value?.status ?? "not_started");
   return TASK_STATUS_CYCLE[(index + 1) % TASK_STATUS_CYCLE.length];
@@ -317,7 +314,7 @@ const typeLabels = {
           </p>
           <h2>{{ material.title }}</h2>
           <p class="detail-copy">{{ material.description }}</p>
-          <p class="detail-meta-line">{{ materialMetaLine }}</p>
+          <p v-if="materialMetaLine" class="detail-meta-line">{{ materialMetaLine }}</p>
 
           <div v-if="material.attachmentNames.length" class="detail-section">
             <h3>附件</h3>
