@@ -6,6 +6,7 @@ import { usePrototypeStore } from "../stores/prototype";
 import {
   ALL_FILTER_LABEL,
   CURRENT_USER_NAME,
+  EMPTY_TASKS_LABEL,
   UNASSIGNED_COURSE_LABEL,
 } from "../types/domain";
 
@@ -293,12 +294,12 @@ function createQuickTask(): void {
           </template>
         </div>
 
-        <section class="task-section">
+        <section v-if="withDue.length" class="task-section">
           <div class="section-heading">
             <h2>有截止时间</h2>
             <span>{{ withDue.length }}</span>
           </div>
-          <div v-if="withDue.length" class="task-list">
+          <div class="task-list">
             <TaskRow
               v-for="task in withDue"
               :key="task.id"
@@ -306,10 +307,6 @@ function createQuickTask(): void {
               :completion-message="completionMessage"
               @completing="showCompletion"
             />
-          </div>
-          <div v-else class="empty-state empty-state--compact">
-            <strong>当前筛选下没有设置截止时间的待办</strong>
-            <p>可以切换筛选或新建一项。</p>
           </div>
         </section>
 
@@ -328,6 +325,13 @@ function createQuickTask(): void {
             />
           </div>
         </section>
+
+        <div
+          v-if="!withDue.length && !withoutDue.length"
+          class="empty-state empty-state--compact"
+        >
+          <strong>{{ EMPTY_TASKS_LABEL }}</strong>
+        </div>
 
         <button
           ref="completedToggle"

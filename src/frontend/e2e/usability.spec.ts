@@ -362,7 +362,9 @@ test("待办二级筛选跟随标签：个人按课程、小组按小组、全�
   await expect(hciRow).not.toContainText("人机交互");
   await panel.getByRole("button").filter({ hasText: "学习搭子" }).click();
   await expect(page.locator(".task-row")).toHaveCount(0);
-  await expect(page.getByText("当前筛选下没有设置截止时间的待办")).toBeVisible();
+  await expect(page.getByText("暂无待办")).toBeVisible();
+  await expect(page.locator(".task-section")).toHaveCount(0);
+  await expect(page.locator(".completed-toggle")).toBeVisible();
 
   await tabs.getByRole("button", { name: "全部", exact: true }).click();
   await expect(panel.getByRole("button")).toHaveCount(0);
