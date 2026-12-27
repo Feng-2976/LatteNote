@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed } from "vue";
 import AppIcon from "./AppIcon.vue";
 import { materialPreviewHeading } from "../data/materialCovers";
 import { useMaterialCover } from "../composables/useMaterialCover";
@@ -10,16 +10,13 @@ import {
   SHARED_CATEGORY_LABEL,
 } from "../types/domain";
 import { usePrototypeStore } from "../stores/prototype";
-import { relativeCreatedLabel } from "../utils/date";
 
 const props = defineProps<{
   material: Material;
   context: "personal" | "group";
-  compact?: boolean;
 }>();
 
 const store = usePrototypeStore();
-const cardElement = ref<HTMLElement | null>(null);
 const { cover, isLoading: coverLoading } = useMaterialCover(
   computed(() => props.material),
 );
@@ -62,12 +59,6 @@ const meta = computed(() => {
   }
   return { slot: false, provenance: false, text: info.name, title: undefined };
 });
-const groupNames = computed(() =>
-  props.material.shareGroupIds
-    .map((groupId) => store.groupById(groupId)?.name)
-    .filter(Boolean),
-);
-
 const typeLabels = {
   assignment: "作业要求",
   announcement: "课程通知",
@@ -75,40 +66,11 @@ const typeLabels = {
   past_exam: "往年题",
   other: "其他",
 } satisfies Record<Material["type"], string>;
-
-let resizeObserver: ResizeObserver | undefined;
-
-function updateGridSpan(): void {
-  const card = cardElement.value;
-  if (!card) return;
-  const grid = card.parentElement;
-  if (!grid?.classList.contains("material-grid")) return;
-  const styles = getComputedStyle(grid);
-  const rowSize =
-    Number.parseFloat(styles.getPropertyValue("--material-row-size")) || 8;
-  const rowGap = Number.parseFloat(styles.rowGap) || 0;
-  const span = Math.ceil(
-    (card.getBoundingClientRect().height + rowGap) / (rowSize + rowGap),
-  );
-  card.style.setProperty("--material-row-span", String(span));
-}
-
-onMounted(() => {
-  updateGridSpan();
-  if (cardElement.value) {
-    resizeObserver = new ResizeObserver(updateGridSpan);
-    resizeObserver.observe(cardElement.value);
-  }
-});
-
-onBeforeUnmount(() => resizeObserver?.disconnect());
 </script>
 
 <template>
   <article
-    ref="cardElement"
     class="material-card"
-    :class="{ 'material-card--compact': compact }"
     tabindex="0"
     @click="store.openMaterial(material.id)"
     @keydown.enter="store.openMaterial(material.id)"
@@ -143,6 +105,7 @@ onBeforeUnmount(() => resizeObserver?.disconnect());
     </div>
 
     <div class="material-card__body">
+      <h3>{{ material.title }}</h3>
       <div class="material-card__meta">
         <span>{{ typeLabels[material.type] }}</span>
         <span
@@ -160,21 +123,6 @@ onBeforeUnmount(() => resizeObserver?.disconnect());
           :title="meta.title"
           >{{ meta.text }}</span
         >
-      </div>
-      <h3>{{ material.title }}</h3>
-      <p class="material-card__description">{{ material.description }}</p>
-      <div class="material-card__footer">
-        <div class="tag-row">
-          <span v-if="groupNames.length" class="tag tag--filled">
-            {{ groupNames[0] }}
-            <template v-if="groupNames.length > 1"
-              >+{{ groupNames.length - 1 }}</template
-            >
-          </span>
-          <span v-else class="tag">仅自己</span>
-          <span v-if="material.tags[0]" class="tag">{{ material.tags[0] }}</span>
-        </div>
-        <small>{{ relativeCreatedLabel(material.createdAt) }} 加入</small>
       </div>
     </div>
   </article>

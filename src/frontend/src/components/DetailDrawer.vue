@@ -10,7 +10,7 @@ import {
   FOREIGN_OWNER_FALLBACK,
   SHARED_CATEGORY_LABEL,
 } from "../types/domain";
-import { formatTaskDue } from "../utils/date";
+import { formatTaskDue, relativeCreatedLabel } from "../utils/date";
 import { useDialogA11y } from "../composables/useDialogA11y";
 
 const store = usePrototypeStore();
@@ -63,6 +63,12 @@ const unassignedSentence = computed(() =>
     : null,
 );
 const draftGroup = computed(() => store.groupById(draft.value?.groupId ?? null));
+const materialMetaLine = computed(() => {
+  if (!material.value) return "";
+  const parts = material.value.tags.length ? [material.value.tags.join("、")] : [];
+  parts.push(`${relativeCreatedLabel(material.value.createdAt)} 加入`);
+  return parts.join(" · ");
+});
 
 watch([material, task], ([currentMaterial]) => {
   draft.value = null;
@@ -300,6 +306,7 @@ const typeLabels = {
           </p>
           <h2>{{ material.title }}</h2>
           <p class="detail-copy">{{ material.description }}</p>
+          <p class="detail-meta-line">{{ materialMetaLine }}</p>
 
           <div v-if="material.attachmentNames.length" class="detail-section">
             <h3>附件</h3>
