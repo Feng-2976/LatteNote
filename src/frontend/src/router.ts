@@ -3,6 +3,7 @@ import WeekView from "./views/WeekView.vue";
 import MaterialsView from "./views/MaterialsView.vue";
 import TasksView from "./views/TasksView.vue";
 import GroupsView from "./views/GroupsView.vue";
+import { MATERIALS_PAGE_LABEL } from "./types/domain";
 
 export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -21,7 +22,7 @@ export const router = createRouter({
       path: "/materials",
       name: "materials",
       component: MaterialsView,
-      meta: { title: "课程资料" },
+      meta: { title: MATERIALS_PAGE_LABEL },
     },
     {
       path: "/tasks",

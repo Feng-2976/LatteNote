@@ -5,7 +5,7 @@ import AppIcon from "../components/AppIcon.vue";
 import MaterialCard from "../components/MaterialCard.vue";
 import TaskRow from "../components/TaskRow.vue";
 import { usePrototypeStore } from "../stores/prototype";
-import { UNASSIGNED_COURSE_LABEL } from "../types/domain";
+import { ALL_FILTER_LABEL, UNASSIGNED_COURSE_LABEL } from "../types/domain";
 
 const store = usePrototypeStore();
 const route = useRoute();
@@ -17,6 +17,7 @@ const taskDueTime = ref("");
 const taskDescription = ref("");
 const taskError = ref("");
 const deadlineError = ref("");
+const selectedCourseKey = ref<string | null>(null);
 const taskTitleInput = ref<HTMLInputElement | null>(null);
 const taskCourseId = ref<string | null>(null);
 const taskAssignee = ref("陈同学");
@@ -27,6 +28,7 @@ watch(
     if (typeof groupId === "string" && store.groupById(groupId)) {
       store.activeGroupId = groupId;
     }
+    selectedCourseKey.value = null;
   },
   { immediate: true },
 );
@@ -38,6 +40,24 @@ const sharedMaterials = computed(() =>
         material.shareGroupIds.includes(group.value!.id),
       )
     : [],
+);
+const courseOptions = computed(() => {
+  const options = new Map<string, string>();
+  for (const material of sharedMaterials.value) {
+    const info = store.materialCourseInfo(material);
+    if (!options.has(info.key)) options.set(info.key, info.name);
+  }
+  return [...options.entries()]
+    .map(([key, name]) => ({ key, name }))
+    .sort((a, b) => Number(a.key === "unassigned") - Number(b.key === "unassigned"));
+});
+const visibleMaterials = computed(() =>
+  selectedCourseKey.value
+    ? sharedMaterials.value.filter(
+        (material) =>
+          store.materialCourseInfo(material).key === selectedCourseKey.value,
+      )
+    : sharedMaterials.value,
 );
 const groupTasks = computed(() =>
   group.value ? store.tasks.filter((task) => task.groupId === group.value!.id) : [],
@@ -123,12 +143,43 @@ function createGroupTask(): void {
           添加并分享
         </button>
       </div>
-      <div v-if="sharedMaterials.length" class="material-grid material-grid--group">
+      <div
+        v-if="courseOptions.length > 1"
+        class="filter-row group-course-filter"
+        aria-label="小组课程筛选"
+      >
+        <button
+          class="filter-pill"
+          :class="{ 'is-active': selectedCourseKey === null }"
+          @click="selectedCourseKey = null"
+        >
+          {{ ALL_FILTER_LABEL }}
+        </button>
+        <button
+          v-for="option in courseOptions"
+          :key="option.key"
+          class="filter-pill"
+          :class="{ 'is-active': selectedCourseKey === option.key }"
+          @click="selectedCourseKey = option.key"
+        >
+          {{ option.name }}
+        </button>
+      </div>
+      <div v-if="visibleMaterials.length" class="material-grid material-grid--group">
         <MaterialCard
-          v-for="material in sharedMaterials"
+          v-for="material in visibleMaterials"
           :key="material.id"
           :material="material"
+          context="group"
         />
+      </div>
+      <div v-else-if="sharedMaterials.length" class="empty-state">
+        <span class="empty-state__icon"><AppIcon name="search" :size="30" /></span>
+        <h2>没有匹配的资料</h2>
+        <p>换一个课程，或清除筛选后重新查找。</p>
+        <button class="secondary-button" @click="selectedCourseKey = null">
+          清除筛选
+        </button>
       </div>
       <div v-else class="empty-state empty-state--large">
         <span class="empty-state__icon"><AppIcon name="library" :size="30" /></span>

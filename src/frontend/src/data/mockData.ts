@@ -238,6 +238,26 @@ export const seedMaterials: Material[] = [
     sourceUrl: "https://example.test/natural-interface",
     shareGroupIds: ["group-hci"],
   },
+  {
+    id: "material-xu-compiler-notes",
+    title: "编译原理 · LR 解析笔记",
+    courseId: "course-xu-compiler",
+    courseName: "编译原理",
+    ownerName: "许同学",
+    type: "study_material",
+    preview: {
+      kind: "note",
+      eyebrow: "编译原理 · 组员分享",
+      heading: "LR 解析",
+      lines: ["LR(0) 与 SLR 冲突处理对比", "许同学整理，供小组期末复习"],
+    },
+    description: "许同学整理的解析笔记：LR(0) 与 SLR 冲突处理对比，供小组期末复习。",
+    tags: ["期末", "解析"],
+    createdAt: "2026-11-05T20:10:00+08:00",
+    attachmentNames: ["LR解析笔记.md"],
+    sourceUrl: null,
+    shareGroupIds: ["group-study"],
+  },
 ];
 
 export const seedTasks: Task[] = [

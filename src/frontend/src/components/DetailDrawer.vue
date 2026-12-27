@@ -5,7 +5,11 @@ import { useMaterialCover } from "../composables/useMaterialCover";
 import AppIcon from "./AppIcon.vue";
 import TaskComments from "./TaskComments.vue";
 import { usePrototypeStore } from "../stores/prototype";
-import { UNASSIGNED_COURSE_LABEL } from "../types/domain";
+import {
+  UNASSIGNED_COURSE_LABEL,
+  FOREIGN_OWNER_FALLBACK,
+  SHARED_CATEGORY_LABEL,
+} from "../types/domain";
 import { formatTaskDue } from "../utils/date";
 import { useDialogA11y } from "../composables/useDialogA11y";
 
@@ -39,6 +43,25 @@ const editorTitle = computed(() =>
 const sharedGroups = computed(() =>
   store.groups.filter((group) => material.value?.shareGroupIds.includes(group.id)),
 );
+const courseInfo = computed(() =>
+  material.value ? store.materialCourseInfo(material.value) : null,
+);
+const isOwn = computed(() =>
+  material.value ? store.isOwnMaterial(material.value) : false,
+);
+const provenanceSentence = computed(() => {
+  if (!courseInfo.value?.foreign) return null;
+  const owner = courseInfo.value.owner ?? FOREIGN_OWNER_FALLBACK;
+  const base = `来自 ${owner} 的分享，已自动存入你的资料库「${SHARED_CATEGORY_LABEL}」类；`;
+  return courseInfo.value.key === "unassigned"
+    ? `${base}分享者未归课程。`
+    : `${base}分享者课程「${courseInfo.value.name}」不在你的课程列表中。`;
+});
+const unassignedSentence = computed(() =>
+  courseInfo.value && !courseInfo.value.foreign && courseInfo.value.key === "unassigned"
+    ? "尚未归入课程，可在编辑中归类。"
+    : null,
+);
 const draftGroup = computed(() => store.groupById(draft.value?.groupId ?? null));
 
 watch([material, task], ([currentMaterial]) => {
@@ -65,7 +88,7 @@ function startEditing(
   draft.value = {
     title: item.title,
     description: task.value?.description ?? "",
-    courseId: item.courseId,
+    courseId: store.courseById(item.courseId)?.id ?? null,
     deadline: material.value
       ? (initialDeadline ?? "")
       : (task.value?.dueAt?.slice(0, 16) ?? ""),
@@ -263,10 +286,18 @@ const typeLabels = {
         <div class="detail-drawer__body">
           <div class="tag-row">
             <span class="tag tag--filled">{{ typeLabels[material.type] }}</span>
-            <span class="tag">{{
-              store.courseById(material.courseId)?.name ?? UNASSIGNED_COURSE_LABEL
+            <span class="tag" :class="{ 'tag--provenance': courseInfo?.foreign }">{{
+              courseInfo?.foreign
+                ? `${courseInfo.owner ?? FOREIGN_OWNER_FALLBACK} · ${courseInfo.name}`
+                : courseInfo?.name
             }}</span>
           </div>
+          <p v-if="provenanceSentence" class="detail-provenance">
+            {{ provenanceSentence }}
+          </p>
+          <p v-else-if="unassignedSentence" class="detail-provenance">
+            {{ unassignedSentence }}
+          </p>
           <h2>{{ material.title }}</h2>
           <p class="detail-copy">{{ material.description }}</p>
 
@@ -323,12 +354,17 @@ const typeLabels = {
               设为小组待办
             </button>
             <button
+              v-if="isOwn"
               class="secondary-button"
               @click="store.openEditMaterial(material.id)"
             >
               编辑资料
             </button>
-            <button class="secondary-button" @click="store.openShare(material.id)">
+            <button
+              v-if="isOwn"
+              class="secondary-button"
+              @click="store.openShare(material.id)"
+            >
               <AppIcon name="share" :size="16" />
               调整分享
             </button>
@@ -340,7 +376,7 @@ const typeLabels = {
         <div class="detail-hero">
           <span class="deadline-label">◇ 截止事项</span>
           <h2>{{ task.title }}</h2>
-          <p>{{ taskCourse?.name ?? "待归类" }} · {{ taskGroup?.name ?? "个人" }}</p>
+          <p>{{ taskGroup ? taskGroup.name : (taskCourse?.name ?? "待归类") }}</p>
         </div>
         <div class="detail-drawer__body">
           <dl class="detail-list">

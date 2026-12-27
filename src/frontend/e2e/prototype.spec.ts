@@ -1,5 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
-import { seedMaterials } from "../src/data/mockData";
+import { seedGroups, seedMaterials } from "../src/data/mockData";
+import { CURRENT_USER_NAME } from "../src/types/domain";
+
+const myGroupIds = seedGroups
+  .filter((group) => group.members.includes(CURRENT_USER_NAME))
+  .map((group) => group.id);
+const personalSeedCount = seedMaterials.filter(
+  (material) =>
+    (material.ownerName ?? CURRENT_USER_NAME) === CURRENT_USER_NAME ||
+    material.shareGroupIds.some((id) => myGroupIds.includes(id)),
+).length;
 
 async function expectNoHorizontalOverflow(page: Page): Promise<void> {
   const dimensions = await page.evaluate(() => ({
@@ -12,7 +22,7 @@ async function expectNoHorizontalOverflow(page: Page): Promise<void> {
   expect(dimensions.body).toBeLessThanOrEqual(dimensions.viewport);
 }
 
-test("周历支持切周、回到今天并进入课程资料", async ({ page }) => {
+test("周历支持切周、回到今天并进入资料库", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-14T15:23:00+08:00"));
   await page.goto("/", { waitUntil: "networkidle" });
 
@@ -58,19 +68,16 @@ test("周历支持切周、回到今天并进入课程资料", async ({ page }) 
   await expect(page.getByRole("button", { name: "数据库", exact: true })).toHaveClass(
     /is-active/,
   );
-  await expect(page.getByRole("heading", { name: "课程资料" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "资料库" })).toBeVisible();
 
-  await page
-    .locator(".filter-row .filter-pill")
-    .filter({ hasText: "全部课程" })
-    .click();
+  await page.locator(".filter-row .filter-pill").filter({ hasText: "全部" }).click();
   await page.getByPlaceholder("搜索标题、说明、课程或标签").fill("SQL");
   await expect(page.locator(".material-card")).toHaveCount(1);
 
   await page.getByPlaceholder("搜索标题、说明、课程或标签").fill("无匹配结果");
   await expect(page.getByRole("heading", { name: "没有匹配的资料" })).toBeVisible();
   await page.getByRole("button", { name: "清除筛选" }).click();
-  await expect(page.locator(".material-card")).toHaveCount(seedMaterials.length);
+  await expect(page.locator(".material-card")).toHaveCount(personalSeedCount);
 });
 
 test("手机周历从所选日期打开课程详情，关闭时保留原日期", async ({ page }) => {
@@ -151,8 +158,8 @@ test("资料可以新增、调整分享并设为待办", async ({ page }) => {
   await addDialog.locator(".check-row").filter({ hasText: "交互设计小组" }).click();
   await addDialog.getByRole("button", { name: "仅保存资料", exact: true }).click();
 
-  await expect(page.getByText("资料已保存到课程资料")).toBeVisible();
-  await expect(page.locator(".material-card")).toHaveCount(seedMaterials.length + 1);
+  await expect(page.getByText("已保存到资料库")).toBeVisible();
+  await expect(page.locator(".material-card")).toHaveCount(personalSeedCount + 1);
 
   const materialCard = page
     .locator(".material-card")
@@ -364,7 +371,7 @@ test("新增资料预选所在的课程或小组，并显示实际受众", async
   const course = form.getByRole("combobox", { name: "课程", exact: true });
   await expect(course).toHaveValue("course-db");
   await form.getByRole("button", { name: "取消" }).click();
-  await page.getByRole("button", { name: "全部课程" }).click();
+  await page.getByRole("button", { name: "全部", exact: true }).click();
   await page.locator(".page-header__action").click();
   await expect(course.locator("option:checked")).toHaveText("暂不选课程");
   await expect(form.getByText("可见范围：仅自己")).toBeVisible();
@@ -486,6 +493,10 @@ test("移动端导航和新增弹窗可用且无横向溢出", async ({ browser 
     await expectNoHorizontalOverflow(page);
 
     await page.goto("/tasks", { waitUntil: "networkidle" });
+    await page
+      .locator(".subtoolbar .segmented-control")
+      .getByRole("button", { name: "个人", exact: true })
+      .click();
     const courseFilters = page.getByLabel("按课程筛选");
     await expect(courseFilters).toBeVisible();
     await courseFilters.getByRole("button", { name: "数据库", exact: true }).click();
@@ -509,6 +520,10 @@ test("移动端导航和新增弹窗可用且无横向溢出", async ({ browser 
     await taskCheckbox.click({ position: { x: 39, y: 22 } });
     await expect(page.getByText("已移入「已完成」，展开即可查看")).toBeVisible();
     await expectNoHorizontalOverflow(page);
+    await page
+      .locator(".subtoolbar .segmented-control")
+      .getByRole("button", { name: "全部", exact: true })
+      .click();
     await page.getByRole("button", { name: "打开菜单" }).click();
     await page.getByRole("button", { name: "重置演示数据" }).click();
     const confirmation = page.getByRole("dialog", { name: "重置演示数据？" });

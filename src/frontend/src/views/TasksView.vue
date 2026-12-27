@@ -3,11 +3,20 @@ import { computed, nextTick, onBeforeUnmount, ref } from "vue";
 import AppIcon from "../components/AppIcon.vue";
 import TaskRow from "../components/TaskRow.vue";
 import { usePrototypeStore } from "../stores/prototype";
-import { UNASSIGNED_COURSE_LABEL } from "../types/domain";
+import {
+  ALL_FILTER_LABEL,
+  CURRENT_USER_NAME,
+  EMPTY_TASKS_LABEL,
+  UNASSIGNED_COURSE_LABEL,
+} from "../types/domain";
 
 const store = usePrototypeStore();
 const scope = ref<"all" | "personal" | "group">("all");
 const courseFilter = ref<string | null>(null);
+const groupFilter = ref<string | null>(null);
+const myGroups = computed(() =>
+  store.groups.filter((group) => group.members.includes(CURRENT_USER_NAME)),
+);
 const showCompleted = ref(false);
 const completedToggle = ref<HTMLButtonElement | null>(null);
 const completionMessage = computed(() =>
@@ -28,10 +37,29 @@ const filteredTasks = computed(() =>
   store.tasks.filter((task) => {
     if (scope.value === "personal" && task.groupId) return false;
     if (scope.value === "group" && !task.groupId) return false;
-    if (courseFilter.value && task.courseId !== courseFilter.value) return false;
+    if (
+      scope.value === "personal" &&
+      courseFilter.value &&
+      task.courseId !== courseFilter.value
+    )
+      return false;
+    if (
+      scope.value === "group" &&
+      groupFilter.value &&
+      task.groupId !== groupFilter.value
+    )
+      return false;
     return true;
   }),
 );
+const openCourseCount = (courseId: string): number =>
+  store.tasks.filter(
+    (task) =>
+      !task.groupId && task.courseId === courseId && task.status !== "completed",
+  ).length;
+const openGroupCount = (groupId: string): number =>
+  store.tasks.filter((task) => task.groupId === groupId && task.status !== "completed")
+    .length;
 
 const withDue = computed(() =>
   filteredTasks.value
@@ -219,33 +247,59 @@ function createQuickTask(): void {
           <span>{{ withDue.length + withoutDue.length }} 项待完成</span>
         </div>
 
-        <div class="mobile-course-filters" aria-label="按课程筛选">
-          <button
-            class="filter-pill"
-            :class="{ 'is-active': courseFilter === null }"
-            :aria-pressed="courseFilter === null"
-            @click="courseFilter = null"
-          >
-            全部
-          </button>
-          <button
-            v-for="course in store.courses"
-            :key="course.id"
-            class="filter-pill"
-            :class="{ 'is-active': courseFilter === course.id }"
-            :aria-pressed="courseFilter === course.id"
-            @click="courseFilter = course.id"
-          >
-            {{ course.shortName || course.name }}
-          </button>
+        <div
+          v-if="scope !== 'all'"
+          class="mobile-course-filters"
+          :aria-label="scope === 'personal' ? '按课程筛选' : '按小组筛选'"
+        >
+          <template v-if="scope === 'personal'">
+            <button
+              class="filter-pill"
+              :class="{ 'is-active': courseFilter === null }"
+              :aria-pressed="courseFilter === null"
+              @click="courseFilter = null"
+            >
+              {{ ALL_FILTER_LABEL }}
+            </button>
+            <button
+              v-for="course in store.courses"
+              :key="course.id"
+              class="filter-pill"
+              :class="{ 'is-active': courseFilter === course.id }"
+              :aria-pressed="courseFilter === course.id"
+              @click="courseFilter = course.id"
+            >
+              {{ course.shortName || course.name }}
+            </button>
+          </template>
+          <template v-else>
+            <button
+              class="filter-pill"
+              :class="{ 'is-active': groupFilter === null }"
+              :aria-pressed="groupFilter === null"
+              @click="groupFilter = null"
+            >
+              {{ ALL_FILTER_LABEL }}
+            </button>
+            <button
+              v-for="group in myGroups"
+              :key="group.id"
+              class="filter-pill"
+              :class="{ 'is-active': groupFilter === group.id }"
+              :aria-pressed="groupFilter === group.id"
+              @click="groupFilter = group.id"
+            >
+              {{ group.name }}
+            </button>
+          </template>
         </div>
 
-        <section class="task-section">
+        <section v-if="withDue.length" class="task-section">
           <div class="section-heading">
             <h2>有截止时间</h2>
             <span>{{ withDue.length }}</span>
           </div>
-          <div v-if="withDue.length" class="task-list">
+          <div class="task-list">
             <TaskRow
               v-for="task in withDue"
               :key="task.id"
@@ -253,10 +307,6 @@ function createQuickTask(): void {
               :completion-message="completionMessage"
               @completing="showCompletion"
             />
-          </div>
-          <div v-else class="empty-state empty-state--compact">
-            <strong>当前筛选下没有设置截止时间的待办</strong>
-            <p>可以切换筛选或新建一项。</p>
           </div>
         </section>
 
@@ -275,6 +325,13 @@ function createQuickTask(): void {
             />
           </div>
         </section>
+
+        <div
+          v-if="!withDue.length && !withoutDue.length"
+          class="empty-state empty-state--compact"
+        >
+          <strong>{{ EMPTY_TASKS_LABEL }}</strong>
+        </div>
 
         <button
           ref="completedToggle"
@@ -300,28 +357,46 @@ function createQuickTask(): void {
       </div>
 
       <aside class="course-filter-panel">
-        <p class="section-label">按课程</p>
-        <button
-          class="filter-pill filter-pill--wide"
-          :class="{ 'is-active': courseFilter === null }"
-          @click="courseFilter = null"
-        >
-          全部
-        </button>
-        <button
-          v-for="course in store.courses"
-          :key="course.id"
-          class="filter-pill filter-pill--wide"
-          :class="{ 'is-active': courseFilter === course.id }"
-          @click="courseFilter = course.id"
-        >
-          <span>{{ course.shortName || course.name }}</span>
-          <small>{{
-            store.tasks.filter(
-              (task) => task.courseId === course.id && task.status !== "completed",
-            ).length
-          }}</small>
-        </button>
+        <template v-if="scope === 'personal'">
+          <p class="section-label">按课程</p>
+          <button
+            class="filter-pill filter-pill--wide"
+            :class="{ 'is-active': courseFilter === null }"
+            @click="courseFilter = null"
+          >
+            {{ ALL_FILTER_LABEL }}
+          </button>
+          <button
+            v-for="course in store.courses"
+            :key="course.id"
+            class="filter-pill filter-pill--wide"
+            :class="{ 'is-active': courseFilter === course.id }"
+            @click="courseFilter = course.id"
+          >
+            <span>{{ course.shortName || course.name }}</span>
+            <small>{{ openCourseCount(course.id) }}</small>
+          </button>
+        </template>
+        <template v-else-if="scope === 'group'">
+          <p class="section-label">按小组</p>
+          <button
+            class="filter-pill filter-pill--wide"
+            :class="{ 'is-active': groupFilter === null }"
+            @click="groupFilter = null"
+          >
+            {{ ALL_FILTER_LABEL }}
+          </button>
+          <button
+            v-for="group in myGroups"
+            :key="group.id"
+            class="filter-pill filter-pill--wide"
+            :class="{ 'is-active': groupFilter === group.id }"
+            @click="groupFilter = group.id"
+          >
+            <span>{{ group.name }}</span>
+            <small>{{ openGroupCount(group.id) }}</small>
+          </button>
+        </template>
         <div class="inline-note">
           点击任务行查看详情；点击左侧复选框即可完成或恢复。
         </div>
