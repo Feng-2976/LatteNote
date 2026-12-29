@@ -360,10 +360,7 @@ export const usePrototypeStore = defineStore("prototype", () => {
               ? "往年题"
               : "新资料",
         heading: input.title.trim(),
-        lines: [
-          input.description.trim() || "稍后补充说明",
-          input.attachmentNames[0] ?? "仅文字与链接",
-        ],
+        lines: [input.attachmentNames[0] ?? "仅文字与链接"],
       },
       description: input.description.trim(),
       tags: input.tags.filter(Boolean),
@@ -393,10 +390,7 @@ export const usePrototypeStore = defineStore("prototype", () => {
     material.preview = {
       ...material.preview,
       heading: input.title.trim(),
-      lines: [
-        input.description.trim() || "稍后补充说明",
-        input.attachmentNames[0] ?? "仅文字与链接",
-      ],
+      lines: [input.attachmentNames[0] ?? "仅文字与链接"],
     };
     showToast("资料已更新", "success");
   }
